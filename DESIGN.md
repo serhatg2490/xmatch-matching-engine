@@ -14,15 +14,19 @@ the band `[ceil_to_tick(ref·(1−b)), floor_to_tick(ref·(1+b))]`, which is
 fixed at `configure()`. `PriceLadder` maps every tick-aligned price in that
 band to a dense index, in up to four segments (one per tick regime the band
 touches), with O(1) arithmetic both ways. Each side of a book is a flat
-`std::vector<Level>` indexed by it, so `price_to_index`, `add_resting`,
-`remove_resting` and `top_of_book` are O(1), and the levels a match walks
-are contiguous. A ±10% band gives a few hundred to ~2000 levels per side.
+`std::vector<Level>` indexed by it, so `price_to_index`, `add_resting` and
+`top_of_book` are worst-case O(1), and `remove_resting` is O(1) except when
+it empties the best level (see below). The levels a match walks are
+contiguous. A ±10% band gives a few hundred to ~2000 levels per side.
 
 **Best price: cached index + `LevelBitset`.** Each side caches its best
 index. When that level empties, `find_highest_le`/`find_lowest_ge` find the
 next occupied level by skipping whole 64-bit words with
-`std::countl_zero`/`std::countr_zero`: O(1) amortized, O(depth/64) worst
-case. Each loop tests the word for zero before the call, so GCC emits a bare
+`std::countl_zero`/`std::countr_zero`. The cost is O(1 + d/64) words, where
+d is the tick distance to the next occupied level: a single word in a
+typical book, O(levels/64) in the worst case. It is not amortized O(1):
+repeatedly emptying a best level that sits far from the next one pays the
+full scan each time. Each loop tests the word for zero before the call, so GCC emits a bare
 `bsr`/`tzcnt`.
 
 **FIFO: intrusive list in the pool.** Each `OrderRecord` holds `prev`/`next`

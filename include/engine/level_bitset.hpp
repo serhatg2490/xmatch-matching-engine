@@ -7,9 +7,12 @@
 namespace xmatch::detail {
 
 // Fixed-size occupancy bitmap over price-level indices, with word-skipping
-// search for the nearest set bit. Used to relocate "best bid/ask" in O(1)
-// amortized time when the cached best level empties out, instead of
-// scanning the level array one price at a time.
+// search for the nearest set bit. Used to relocate "best bid/ask" when the
+// cached best level empties out, instead of scanning the level array one
+// price at a time. Cost is O(1 + d/64) words, d = tick distance to the next
+// occupied level: one word in a typical dense book, O(levels/64) worst case.
+// This is not an amortized bound -- repeatedly emptying a best level that
+// sits far from the next one pays the full scan every time.
 //
 // The scans below use std::countl_zero / std::countr_zero (<bit>, C++20)
 // rather than __builtin_clzll / __builtin_ctzll, so nothing here depends on

@@ -32,8 +32,9 @@ static_assert(sizeof(Level) == 16, "Level must stay 16 bytes: it is allocated pe
 
 // Per-instrument order book. Price levels live in flat arrays indexed via
 // PriceLadder (bounded by the instrument's daily price band), with a
-// LevelBitset per side for O(1)-amortized relocation of the best price
-// when it empties out. See DESIGN.md for the full rationale.
+// LevelBitset per side for word-skipping relocation of the best price
+// when it empties out (O(1 + d/64), see LevelBitset). See DESIGN.md for the
+// full rationale.
 class OrderBook {
 public:
     void configure(InstrumentId instrument_id, Price reference_price, std::uint32_t band_bps);

@@ -45,7 +45,8 @@ spread over 5–480, so several tick regimes are used. It then runs a seeded
 - **`max` is not reproducible.** It changes run to run without tracking any
   op type, which points to scheduler preemption on a non-isolated core, not
   the engine. Measuring true tail latency needs an isolated core.
-- **Where the time goes.** Book navigation is O(1) (see `DESIGN.md`), so the
+- **Where the time goes.** Book navigation is O(1) in practice (best-price
+  relocation is O(1 + d/64), see `DESIGN.md`), so the
   cost is mainly the id-index lookup plus however many resting orders a
   crossing order fills. Most ops are one lookup and one level touch, which
   keeps p50 and p90 close; p99 and above come from multi-level IOC/FOK/market

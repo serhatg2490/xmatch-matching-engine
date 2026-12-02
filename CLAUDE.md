@@ -77,8 +77,9 @@ Layering, outermost first:
 
 The load-bearing idea: an instrument's daily price band, fixed at `configure()` time,
 bounds the set of prices a resting order can ever have. So the book is an array indexed
-by arithmetic instead of a tree — `price_to_index`, `add_resting`, `remove_resting` and
-`top_of_book` are all O(1). Everything else (bitset for best-price relocation, intrusive
+by arithmetic instead of a tree — `price_to_index`, `add_resting` and `top_of_book` are
+worst-case O(1); `remove_resting` is O(1) except when it empties the best level, where the
+bitset scan costs O(1 + d/64) (d = ticks to the next occupied level; not amortized). Everything else (bitset for best-price relocation, intrusive
 list for FIFO, append-only pool, custom hash map) exists to keep that path allocation-free.
 
 ## Invariants to preserve
