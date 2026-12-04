@@ -175,6 +175,8 @@ int main(int argc, char** argv) {
     // Runs exactly one op. If `timed`, times only the submit/cancel/replace
     // call itself and appends the sample; all random-parameter generation
     // and bookkeeping happens outside the timed window.
+    // Calls that returned anything but kOk; checked outside the timed window.
+    std::uint64_t failed_calls = 0;
     auto run_one = [&](bool timed) {
         int r = op_pct(rng);
         if (r >= 55 && open_ids.empty()) r = 0; // no cancel/replace targets yet; fall back to a new order
@@ -192,9 +194,10 @@ int main(int argc, char** argv) {
             o.quantity = static_cast<Quantity>(qty_pick(rng));
 
             auto t0 = std::chrono::steady_clock::now();
-            engine->submit(o);
+            ApiCallStatus status = engine->submit(o);
             if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
                 (std::chrono::steady_clock::now() - t0).count()));
+            if (status != ApiCallStatus::kOk) ++failed_calls;
             open_ids.push_back(o.order_id);
 
         } else if (r < 80) { // cancel
@@ -205,9 +208,10 @@ int main(int argc, char** argv) {
             open_ids.pop_back();
 
             auto t0 = std::chrono::steady_clock::now();
-            engine->cancel(c);
+            ApiCallStatus status = engine->cancel(c);
             if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
                 (std::chrono::steady_clock::now() - t0).count()));
+            if (status != ApiCallStatus::kOk) ++failed_calls;
 
         } else if (r < 90) { // replace
             std::uniform_int_distribution<std::size_t> pick(0, open_ids.size() - 1);
@@ -223,9 +227,10 @@ int main(int argc, char** argv) {
             req.new_quantity = static_cast<Quantity>(qty_pick(rng));
 
             auto t0 = std::chrono::steady_clock::now();
-            engine->replace(req);
+            ApiCallStatus status = engine->replace(req);
             if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
                 (std::chrono::steady_clock::now() - t0).count()));
+            if (status != ApiCallStatus::kOk) ++failed_calls;
             open_ids[idx] = req.new_order_id;
 
         } else { // marketable / IOC / market flow
@@ -259,9 +264,10 @@ int main(int argc, char** argv) {
             }
 
             auto t0 = std::chrono::steady_clock::now();
-            engine->submit(o);
+            ApiCallStatus status = engine->submit(o);
             if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
                 (std::chrono::steady_clock::now() - t0).count()));
+            if (status != ApiCallStatus::kOk) ++failed_calls;
             // IOC/FOK never rest, so no open_ids bookkeeping needed here.
         }
     };
@@ -298,5 +304,12 @@ int main(int argc, char** argv) {
                  static_cast<unsigned long long>(listener.replaced));
 
     xmatch_destroy(engine);
+    if (failed_calls != 0) {
+        // The engine is configured and nothing calls back in, so every call
+        // must have been processed; anything else means the numbers are off.
+        std::fprintf(stderr, "%llu calls did not return ApiCallStatus::kOk\n",
+                     static_cast<unsigned long long>(failed_calls));
+        return 1;
+    }
     return 0;
 }

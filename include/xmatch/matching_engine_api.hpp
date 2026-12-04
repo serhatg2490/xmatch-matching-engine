@@ -1,7 +1,7 @@
 // ============================================================================
 //  xmatch — public API for the matching engine shared library
 //  File: xmatch/matching_engine_api.hpp
-//  API version: 5
+//  API version: 6
 //
 //  Copyright (c) 2025 Serhat Gul. Released under the MIT License; see LICENSE.
 //
@@ -28,7 +28,14 @@
 //
 //  Callback contract
 //    IEventListener methods are noexcept and must not throw; a throw calls
-//    std::terminate. Callbacks must not call back into the engine.
+//    std::terminate. A callback may call top_of_book(), which reports the
+//    book as processing has left it so far: an order still being processed
+//    (the incoming order of a submit(), or a replaced order that loses its
+//    priority) is not on the book until its own call has finished. A
+//    callback that calls submit(), cancel() or replace() gets
+//    ApiCallStatus::kReentrantCall back and nothing happens; configure()
+//    returns kAlreadyConfigured. Calling xmatch_destroy() from a callback is
+//    undefined behaviour.
 //
 //  Determinism
 //    The same configure() followed by the same sequence of operations always
@@ -61,7 +68,7 @@ using InstrumentId = std::uint32_t;
 // Wider than Quantity so that two large orders at one level cannot wrap it.
 using AggregateQuantity = std::uint64_t;
 
-inline constexpr std::uint32_t kApiVersion = 5;
+inline constexpr std::uint32_t kApiVersion = 6;
 inline constexpr Price kPriceScale = 10000; // price units per 1.00
 inline constexpr std::uint32_t kBpsPerUnit = 10000; // basis points in 1.0 (100%)
 inline constexpr std::uint32_t kMaxBandBps = kBpsPerUnit; // widest band configure() accepts (100%)
@@ -90,8 +97,20 @@ enum class TimeInForce : std::uint8_t {
     kFok = 2, // fill the whole order at once or execute nothing
 };
 
-// Why a submit(), cancel() or replace() call was refused. Validation stops at
-// the first problem found, in the order listed here.
+// What became of a submit(), cancel() or replace() call itself, as opposed to
+// the order it carries. Anything but kOk means the call did nothing: no
+// state changed, no event was delivered and no order_id was consumed. The
+// checks run in the order listed here, before any order validation.
+enum class ApiCallStatus : std::uint8_t {
+    kOk = 0,             // the call was processed; its outcome arrived as events,
+                         // which may include on_rejected
+    kReentrantCall = 1,  // made from inside an IEventListener callback
+    kNotConfigured = 2,  // configure() has not succeeded yet
+};
+
+// Why the order carried by a processed submit(), cancel() or replace() was
+// refused. Validation stops at the first problem found, in the order listed
+// here.
 enum class RejectReason : std::uint8_t {
     kUnknownInstrument = 0,  // instrument_id was never passed to configure()
     kDuplicateOrderId = 1,   // this order_id was already used
@@ -100,7 +119,7 @@ enum class RejectReason : std::uint8_t {
     kPriceOutOfBand = 4,     // price falls outside the instrument's daily band
     kInvalidTimeInForce = 5, // e.g. a market order with tif == kDay
     kUnknownOrder = 6,       // no open order with the given id
-    kNotConfigured = 7,      // Always checked first despite being last in the list
+    // 7 is retired (kNotConfigured before API v6, now ApiCallStatus::kNotConfigured)
     kCapacityExceeded = 8,   // the engine already holds max_orders order ids (see configure());
                              // checked right after kDuplicateOrderId, before the id is recorded,
                              // so the order_id is NOT consumed
@@ -264,7 +283,8 @@ public:
     // that installs a new order uses one. Memory for all of them is reserved
     // here, so submit()/cancel()/replace() never allocate; once the cap is
     // reached they reject with RejectReason::kCapacityExceeded.
-    // Unconfigured engine rejects all order submissions with RejectReason::kNotConfigured.
+    // Until a call succeeds, submit()/cancel()/replace() return
+    // ApiCallStatus::kNotConfigured and deliver no event.
     [[nodiscard]] virtual ConfigureResult configure(const InstrumentConfig* instruments,
                            std::size_t count,
                            std::uint32_t max_orders) noexcept = 0;
@@ -272,13 +292,16 @@ public:
     // Continuous-session order entry, matched on price then time: the better
     // price trades first, and among equal prices the order that arrived
     // earlier trades first.
-    virtual void submit(const NewOrder& order) noexcept = 0;
+    // Each returns kOk once every event the call produces has been delivered;
+    // any other ApiCallStatus means the call did nothing (see ApiCallStatus).
+    [[nodiscard]] virtual ApiCallStatus submit(const NewOrder& order) noexcept = 0;
 
-    virtual void cancel(const CancelOrder& request) noexcept = 0;
+    [[nodiscard]] virtual ApiCallStatus cancel(const CancelOrder& request) noexcept = 0;
 
-    virtual void replace(const ReplaceOrder& request) noexcept = 0;
+    [[nodiscard]] virtual ApiCallStatus replace(const ReplaceOrder& request) noexcept = 0;
 
-    // Best bid and best ask with their aggregate sizes. Runs in O(1).
+    // Best bid and best ask with their aggregate sizes. Runs in O(1). Safe to
+    // call from inside a listener callback (see "Callback contract").
     virtual TopOfBook top_of_book(InstrumentId instrument_id) const noexcept = 0;
 };
 

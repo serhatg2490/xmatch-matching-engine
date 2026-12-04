@@ -131,39 +131,37 @@ TEST(ConfigureTest, BandWiderThanMaxPriceLevelsIsRejected) {
     };
     cfgs[1].instrument_id = 2;
     EXPECT_EQ(engine->configure(cfgs.data(), cfgs.size(), kTestMaxOrders), ConfigureResult::kInvalidArgument);
-    engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
-    ASSERT_EQ(listener.events.size(), 1u);
-    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kNotConfigured));
+    EXPECT_EQ(engine.raw().submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10)),
+              ApiCallStatus::kNotConfigured);
+    EXPECT_TRUE(listener.events.empty());
 
     ASSERT_EQ(engine->configure(cfgs.data(), 1, kTestMaxOrders), ConfigureResult::kOk);
 }
 
-TEST(ConfigureTest, SubmitCancelReplaceAreRejectedWithUnconfiguredEngine) {
+TEST(ConfigureTest, SubmitCancelReplaceReturnNotConfiguredWithUnconfiguredEngine) {
     RecordingListener listener;
     EngineHandle engine(&listener);
-    engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
-    engine->cancel(CancelOrder{.order_id = 2});
-    engine->replace(ReplaceOrder{.order_id = 3, .new_order_id = 10, .new_price = Px(25, 1000), .new_quantity = 60});
-    ASSERT_EQ(listener.events.size(), 3u);
-    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kNotConfigured));
-    EXPECT_EQ(listener.events[1], Rejected(2, RejectReason::kNotConfigured));
-    EXPECT_EQ(listener.events[2], Rejected(10, RejectReason::kNotConfigured));
+    auto call_all = [&] {
+        EXPECT_EQ(engine.raw().submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10)),
+                  ApiCallStatus::kNotConfigured);
+        EXPECT_EQ(engine.raw().cancel(CancelOrder{.order_id = 2}), ApiCallStatus::kNotConfigured);
+        EXPECT_EQ(engine.raw().replace(ReplaceOrder{.order_id = 3, .new_order_id = 10,
+                                                     .new_price = Px(25, 1000), .new_quantity = 60}),
+                  ApiCallStatus::kNotConfigured);
+    };
 
-    listener.events.clear();
+    // No event at all: the call itself did nothing.
+    call_all();
+    EXPECT_TRUE(listener.events.empty());
 
-    // Submit/cancel/replace requests after invalid config attempt are rejected too
+    // Still not configured after a failed configure() attempt.
     ASSERT_EQ(engine->configure(nullptr, 0, kTestMaxOrders), ConfigureResult::kInvalidArgument);
-    engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
-    engine->cancel(CancelOrder{.order_id = 2});
-    engine->replace(ReplaceOrder{.order_id = 3, .new_order_id = 10, .new_price = Px(25, 1000), .new_quantity = 60});
-    ASSERT_EQ(listener.events.size(), 3u);
-    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kNotConfigured));
-    EXPECT_EQ(listener.events[1], Rejected(2, RejectReason::kNotConfigured));
-    EXPECT_EQ(listener.events[2], Rejected(10, RejectReason::kNotConfigured));
+    call_all();
+    EXPECT_TRUE(listener.events.empty());
 
-    // Now configure with a valid configuration
+    // Now configure with a valid configuration. Order id 1 was never
+    // consumed by the calls above, so it is accepted.
     InstrumentConfig cfg{.instrument_id = 1, .reference_price = Px(25), .band_bps = 1000};
-    listener.events.clear();
     ASSERT_EQ(engine->configure(&cfg, 1, kTestMaxOrders), ConfigureResult::kOk);
     // Submit an order
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));

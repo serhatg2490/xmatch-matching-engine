@@ -99,6 +99,11 @@ prose and the tests together.
   there terminates rather than being swallowed. Only `configure()` and `xmatch_create()`
   catch exceptions.
 - **Listener callbacks are `noexcept` (API v3).** A throwing listener calls `std::terminate`.
+- **Order entry returns `[[nodiscard]] ApiCallStatus` (API v6)** — the call's outcome, kept
+  apart from `RejectReason` (the order's outcome). `kReentrantCall` (a `dispatching_` flag held
+  by `DispatchGuard` for the whole call) is checked first, then `kNotConfigured`; either means
+  no state change, no event, no id consumed. Never let a callback mutate the book mid-call: it
+  breaks the FOK pre-check and price/time priority. `top_of_book()` stays callable from callbacks.
 - **`configure()` gives the strong exception guarantee.** It builds books, indexes and pool
   into locals and commits them with nothrow moves (`static_assert`ed for `OrderPool` and
   `FlatHashMap`), setting `configured_` last. A failed call leaves the engine unconfigured
@@ -122,9 +127,8 @@ prose and the tests together.
 - **Pool slots are never recycled and `FlatHashMap` never erases.** `order_id` is unique
   for the engine's lifetime, so `replace()` allocates a *fresh* slot for `new_order_id`
   rather than renaming the old record.
-- **Validation order is fixed** and mirrors the `RejectReason` enum order, except
-  `kNotConfigured` (value 7, appended for ABI stability), which is always checked first
-  and consumes no id, and `kCapacityExceeded` (value 8), checked right after the
+- **Validation order is fixed** and mirrors the `RejectReason` enum order (value 7 is
+  retired; it was `kNotConfigured` before v6), except `kCapacityExceeded` (value 8), checked right after the
   duplicate-id step (after tick/band in `replace()`), which also consumes no id. An `order_id`
   is consumed at the uniqueness step — it stays spent even if a later step rejects the
   submission.
@@ -146,7 +150,9 @@ prose and the tests together.
 `tests/test_helpers.hpp` carries `RecordingListener` (captures an event stream),
 `RecordedEvent` with kind-aware equality, the `Accepted`/`Rejected`/`Trade`/`Canceled`/
 `Replaced` constructors, `Px(major, minor4)`, and the `EngineHandle` RAII wrapper around
-`xmatch_create`/`xmatch_destroy`. Tests drive the engine through the public API only —
+`xmatch_create`/`xmatch_destroy`. `engine->submit/cancel/replace` go through `CheckedEngine`,
+which `EXPECT`s `ApiCallStatus::kOk` on every call; use `engine.raw()` to assert another
+status. Re-entrant listener behaviour lives in `test_reentrancy.cpp`. Tests drive the engine through the public API only —
 except `test_internal_structures.cpp`, which unit-tests the `detail::` building blocks
 directly. The `.so` builds with hidden visibility (only the `XMATCH_EXPORT` C entry points
 are exported), so the tests are split: `engine_api_tests` links only the `.so`, and

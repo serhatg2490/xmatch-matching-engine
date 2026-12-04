@@ -166,12 +166,39 @@ bool Engine::can_fully_fill(const OrderBook& book, Side side, bool is_market,
     return available >= needed;
 }
 
-void Engine::submit(const NewOrder& order) noexcept {
-    if (!configured_) {
-        listener_->on_rejected(order.order_id, RejectReason::kNotConfigured);
-        return;
-    }
+ApiCallStatus Engine::entry_status() const noexcept {
+    // Re-entry first: a callback only runs inside a configured engine, so the
+    // order only matters for documentation, which lists it first.
+    if (dispatching_) return ApiCallStatus::kReentrantCall;
+    if (!configured_) return ApiCallStatus::kNotConfigured;
+    return ApiCallStatus::kOk;
+}
 
+ApiCallStatus Engine::submit(const NewOrder& order) noexcept {
+    const ApiCallStatus status = entry_status();
+    if (status != ApiCallStatus::kOk) return status;
+    DispatchGuard guard(dispatching_);
+    do_submit(order);
+    return ApiCallStatus::kOk;
+}
+
+ApiCallStatus Engine::cancel(const CancelOrder& request) noexcept {
+    const ApiCallStatus status = entry_status();
+    if (status != ApiCallStatus::kOk) return status;
+    DispatchGuard guard(dispatching_);
+    do_cancel(request);
+    return ApiCallStatus::kOk;
+}
+
+ApiCallStatus Engine::replace(const ReplaceOrder& request) noexcept {
+    const ApiCallStatus status = entry_status();
+    if (status != ApiCallStatus::kOk) return status;
+    DispatchGuard guard(dispatching_);
+    do_replace(request);
+    return ApiCallStatus::kOk;
+}
+
+void Engine::do_submit(const NewOrder& order) noexcept {
     OrderBook* book = find_book(order.instrument_id);
     if (!book) {
         listener_->on_rejected(order.order_id, RejectReason::kUnknownInstrument);
@@ -254,12 +281,7 @@ void Engine::submit(const NewOrder& order) noexcept {
     }
 }
 
-void Engine::cancel(const CancelOrder& request) noexcept {
-    if (!configured_) {
-        listener_->on_rejected(request.order_id, RejectReason::kNotConfigured);
-        return;
-    }
-
+void Engine::do_cancel(const CancelOrder& request) noexcept {
     std::uint32_t* slot_ptr = order_index_.find(request.order_id);
     if (!slot_ptr || !pool_[*slot_ptr].is_open) {
         listener_->on_rejected(request.order_id, RejectReason::kUnknownOrder);
@@ -273,12 +295,7 @@ void Engine::cancel(const CancelOrder& request) noexcept {
     listener_->on_canceled(request.order_id, open_qty, CancelReason::kUserRequested);
 }
 
-void Engine::replace(const ReplaceOrder& request) noexcept {
-    if (!configured_) {
-        listener_->on_rejected(request.new_order_id, RejectReason::kNotConfigured);
-        return;
-    }
-
+void Engine::do_replace(const ReplaceOrder& request) noexcept {
     std::uint32_t* old_slot_ptr = order_index_.find(request.order_id);
     if (!old_slot_ptr || !pool_[*old_slot_ptr].is_open) {
         listener_->on_rejected(request.new_order_id, RejectReason::kUnknownOrder);

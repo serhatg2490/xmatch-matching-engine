@@ -24,12 +24,34 @@ public:
     // half-applied book behind.
     ConfigureResult configure(const InstrumentConfig* instruments, std::size_t count,
                               std::uint32_t max_orders) noexcept override;
-    void submit(const NewOrder& order) noexcept override;
-    void cancel(const CancelOrder& request) noexcept override;
-    void replace(const ReplaceOrder& request) noexcept override;
+    // Each checks for re-entry and configuration, then holds a DispatchGuard
+    // while it runs the private do_* body, which is where all events fire.
+    ApiCallStatus submit(const NewOrder& order) noexcept override;
+    ApiCallStatus cancel(const CancelOrder& request) noexcept override;
+    ApiCallStatus replace(const ReplaceOrder& request) noexcept override;
     TopOfBook top_of_book(InstrumentId instrument_id) const noexcept override;
 
 private:
+    // Marks the engine as dispatching for the lifetime of one order-entry
+    // call, so a listener that calls back in gets kReentrantCall instead of
+    // mutating the book under the outer call's feet.
+    class DispatchGuard {
+    public:
+        explicit DispatchGuard(bool& flag) noexcept : flag_(flag) { flag_ = true; }
+        ~DispatchGuard() { flag_ = false; }
+        DispatchGuard(const DispatchGuard&) = delete;
+        DispatchGuard& operator=(const DispatchGuard&) = delete;
+    private:
+        bool& flag_;
+    };
+
+    // The status shared by all three order-entry calls; kOk means go ahead.
+    ApiCallStatus entry_status() const noexcept;
+
+    void do_submit(const NewOrder& order) noexcept;
+    void do_cancel(const CancelOrder& request) noexcept;
+    void do_replace(const ReplaceOrder& request) noexcept;
+
     OrderBook* find_book(InstrumentId id) noexcept;
     const OrderBook* find_book(InstrumentId id) const noexcept;
 
@@ -54,6 +76,7 @@ private:
     std::vector<OrderBook> books_;
     TradeId next_trade_id_ = 1;
     bool configured_ = false; // configure() is one-shot; see its definition
+    bool dispatching_ = false; // inside submit()/cancel()/replace(); see DispatchGuard
 };
 
 } // namespace xmatch::detail

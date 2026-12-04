@@ -18,8 +18,11 @@ structures.
   the queue; a size reduction at the same price keeps its place.
 - Tick-size ladder and a daily price band around a reference price, enforced
   on entry and on replace.
-- Validated, retryable `configure()` that returns a `ConfigureResult`. An
-  unconfigured engine rejects every order with `kNotConfigured`.
+- Validated, retryable `configure()` that returns a `ConfigureResult`.
+- `submit`/`cancel`/`replace` return an `ApiCallStatus` for the call itself:
+  `kNotConfigured` before `configure()` succeeds, `kReentrantCall` when made
+  from inside a listener callback. Either way the call does nothing and
+  delivers no event; the order's own outcome still arrives as events.
 - Fixed order capacity: memory for `max_orders` is reserved up front; once
   it is used up, orders are rejected with `kCapacityExceeded`.
 - Overflow-safe sizes: a band spans at most `kMaxPriceLevels` (2²⁴) price
@@ -27,7 +30,7 @@ structures.
 - Integer fixed-point prices; no floating point in price math.
 - Deterministic: the same inputs always produce the same event stream.
 - Synchronous events: every callback fires before the triggering call
-  returns.
+  returns. A callback may read `top_of_book()`.
 
 Out of scope: auctions, circuit breakers, self-trade prevention,
 accounts/positions, persistence, networking, multithreading.
@@ -52,7 +55,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_TESTS=OFF -DENGINE_BUIL
 
 ## Usage
 
-The whole public API (version 5) is
+The whole public API (version 6) is
 [`include/xmatch/matching_engine_api.hpp`](include/xmatch/matching_engine_api.hpp);
 its comments are the specification.
 
@@ -80,13 +83,15 @@ if (engine->configure(&cfg, 1, /*max_orders=*/1'000'000) != ConfigureResult::kOk
     // nothing was applied; fix the configuration and call configure() again
 }
 
-engine->submit(NewOrder{.order_id = 1,
-                        .instrument_id = 1,
-                        .side = Side::kBuy,
-                        .type = OrderType::kLimit,
-                        .tif = TimeInForce::kDay,
-                        .price = 251000, // 25.1000
-                        .quantity = 100});
+ApiCallStatus status = engine->submit(NewOrder{.order_id = 1,
+                                               .instrument_id = 1,
+                                               .side = Side::kBuy,
+                                               .type = OrderType::kLimit,
+                                               .tif = TimeInForce::kDay,
+                                               .price = 251000, // 25.1000
+                                               .quantity = 100});
+// kOk: the order's outcome (accepted/rejected, trades) has been delivered to
+// the listener. Anything else: the call did nothing.
 
 xmatch_destroy(engine);
 ```
@@ -101,8 +106,8 @@ ctest --test-dir build         # both
 
 They cover an end-to-end session asserted event for event, configuration
 validation, reject reasons and their order, matching and TIF semantics,
-cancel/replace edge cases, multi-instrument isolation, overflow limits, and
-the internal building blocks.
+cancel/replace edge cases, multi-instrument isolation, overflow limits,
+listeners that call back into the engine, and the internal building blocks.
 
 ## Benchmark
 

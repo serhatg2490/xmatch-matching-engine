@@ -22,7 +22,9 @@ spread over 5–480, so several tick regimes are used. It then runs a seeded
 
 500,000 warm-up ops run untimed. Each of the 10,000,000 timed ops is one
 `submit`/`cancel`/`replace` call, timed on its own with
-`std::chrono::steady_clock`, single-threaded.
+`std::chrono::steady_clock`, single-threaded. The returned `ApiCallStatus`
+is checked outside the timed window; the run exits non-zero if any call
+did not return `kOk`.
 
 ## Results
 

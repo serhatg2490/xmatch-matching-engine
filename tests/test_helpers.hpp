@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -127,6 +128,11 @@ static_assert(noexcept(std::declval<IEventListener&>().on_trade(
 static_assert(noexcept(std::declval<IEventListener&>().on_canceled(OrderId{}, Quantity{}, CancelReason{})));
 static_assert(noexcept(std::declval<IEventListener&>().on_replaced(OrderId{}, OrderId{}, Price{}, Quantity{})));
 
+// Order entry reports the call's own outcome (API v6).
+static_assert(std::is_same_v<decltype(std::declval<IMatchingEngine&>().submit(NewOrder{})), ApiCallStatus>);
+static_assert(std::is_same_v<decltype(std::declval<IMatchingEngine&>().cancel(CancelOrder{})), ApiCallStatus>);
+static_assert(std::is_same_v<decltype(std::declval<IMatchingEngine&>().replace(ReplaceOrder{})), ApiCallStatus>);
+
 inline RecordedEvent Accepted(OrderId id) {
     return RecordedEvent{.kind = EventKind::kAccepted, .order_id = id};
 }
@@ -158,19 +164,42 @@ inline NewOrder MakeMarket(OrderId id, InstrumentId inst, Side side, TimeInForce
 // any test submits, and small enough that each engine reserves only a few MB.
 inline constexpr std::uint32_t kTestMaxOrders = 1u << 16;
 
-// RAII wrapper around xmatch_create/destroy.
+// Forwards to an engine and expects every submit/cancel/replace to return
+// ApiCallStatus::kOk, so tests about order outcomes check the call status
+// without spelling it out at each call site.
+class CheckedEngine {
+public:
+    explicit CheckedEngine(IMatchingEngine* engine) : engine_(engine) {}
+
+    [[nodiscard]] ConfigureResult configure(const InstrumentConfig* instruments, std::size_t count,
+                                            std::uint32_t max_orders) {
+        return engine_->configure(instruments, count, max_orders);
+    }
+    void submit(const NewOrder& order) { EXPECT_EQ(engine_->submit(order), ApiCallStatus::kOk); }
+    void cancel(const CancelOrder& request) { EXPECT_EQ(engine_->cancel(request), ApiCallStatus::kOk); }
+    void replace(const ReplaceOrder& request) { EXPECT_EQ(engine_->replace(request), ApiCallStatus::kOk); }
+    TopOfBook top_of_book(InstrumentId instrument_id) const { return engine_->top_of_book(instrument_id); }
+
+private:
+    IMatchingEngine* engine_;
+};
+
+// RAII wrapper around xmatch_create/destroy. `->` goes through CheckedEngine;
+// raw() gives the engine itself, for tests that assert a non-kOk status.
 class EngineHandle {
 public:
-    explicit EngineHandle(IEventListener* listener) : engine_(xmatch_create(listener)) {}
+    explicit EngineHandle(IEventListener* listener)
+        : engine_(xmatch_create(listener)), checked_(engine_) {}
     ~EngineHandle() { xmatch_destroy(engine_); }
     EngineHandle(const EngineHandle&) = delete;
     EngineHandle& operator=(const EngineHandle&) = delete;
 
-    IMatchingEngine* operator->() { return engine_; }
-    IMatchingEngine& operator*() { return *engine_; }
+    CheckedEngine* operator->() { return &checked_; }
+    IMatchingEngine& raw() { return *engine_; }
 
 private:
     IMatchingEngine* engine_;
+    CheckedEngine checked_;
 };
 
 } // namespace xmatch::test

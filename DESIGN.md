@@ -81,6 +81,17 @@ before touching any member, so a failure leaves the map intact.
   use. A bug that throws there hits `std::terminate`, which is better than a
   half-updated book.
 - Listener callbacks are `noexcept`; a throwing listener terminates.
+- `submit`/`cancel`/`replace` return an `ApiCallStatus`, separate from
+  `RejectReason`: one describes the call, the other the order it carries.
+  Before any order validation they check, in this order, a `dispatching_`
+  flag (`kReentrantCall`) and `configured_` (`kNotConfigured`); either
+  returns at once with no state change and no event. Otherwise a
+  `DispatchGuard` holds `dispatching_` set while the call runs, so a listener
+  that calls back in cannot mutate the book under the outer call: without it
+  a nested `cancel` could break the FOK pre-check's all-or-nothing result,
+  and a nested order could jump price or time priority. The cost is one
+  flag test and two stores per call. `top_of_book()` is `const` and stays
+  callable from callbacks.
 - `configure()` validates every instrument before building any book:
   non-null pointer, `0 < count ≤ UINT32_MAX`,
   `0 < max_orders ≤ kMaxOrderCapacity`, tick-aligned reference price within
@@ -119,10 +130,13 @@ before touching any member, so a failure leaves the map intact.
 
 Choices the API leaves open; tests pin each one.
 
-- An unconfigured engine rejects every `submit`/`cancel`/`replace` with
-  `kNotConfigured` before any other check. It consumes no id. Its enum value
-  (7) breaks the "validation follows enum order" rule only to keep values
-  stable.
+- `kNotConfigured` and `kReentrantCall` are call statuses, not reject
+  reasons (API v6): the call consumes no id and delivers no `on_rejected`.
+  `RejectReason` value 7 (the old `kNotConfigured`) is retired rather than
+  reused, so a stale host can never misread a new value as an old one.
+- A callback's `top_of_book()` shows the book as processing has left it:
+  the incoming order of a `submit()`, or a replaced order that loses
+  priority, is not resting until its own call ends.
 - An `order_id` is consumed at the uniqueness step, even if a later step
   (quantity/TIF/tick/band) rejects the order. `replace()`'s `new_order_id`
   follows the same rule, except for a same-id replace or a replace down to
