@@ -109,6 +109,23 @@ validation, reject reasons and their order, matching and TIF semantics,
 cancel/replace edge cases, multi-instrument isolation, overflow limits,
 listeners that call back into the engine, and the internal building blocks.
 
+Sanitizer builds (`address`, `undefined` or `thread`; every target, GoogleTest
+included, is instrumented and any UB report is fatal):
+
+```sh
+cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DENGINE_SANITIZER=address
+cmake --build build-asan -j && ctest --test-dir build-asan
+```
+
+On kernels with 32-bit mmap ASLR entropy, TSan aborts with "unexpected memory
+mapping"; run it under `setarch -R` or lower `vm.mmap_rnd_bits` to 28.
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds GCC and
+Clang in Release and Debug (`-Werror`, `_GLIBCXX_ASSERTIONS` in Debug), runs
+ASan, UBSan and TSan builds, smoke-runs the benchmark in every job, checks that
+the `.so` exports exactly the three C entry points, and builds the
+library-only configuration on both compilers.
+
 ## Benchmark
 
 ```sh

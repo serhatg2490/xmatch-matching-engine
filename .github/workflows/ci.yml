@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Release + Debug on both compilers, warnings as errors. Debug also turns on
+  # libstdc++ bounds/precondition checks and keeps the engine's assert()s live.
+  build-test:
+    name: ${{ matrix.compiler.name }} ${{ matrix.build_type }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { name: gcc, cc: gcc, cxx: g++ }
+          - { name: clang, cc: clang, cxx: clang++ }
+        build_type: [Release, Debug]
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DENGINE_WERROR=ON
+          ${{ matrix.build_type == 'Debug' && '-DCMAKE_CXX_FLAGS=-D_GLIBCXX_ASSERTIONS' || '' }}
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Test
+        run: ctest --test-dir build -j --output-on-failure
+
+      - name: Benchmark smoke run
+        run: ./build/engine_bench 200000 20 20000 42
+
+      # The .so must export exactly the three C ABI entry points.
+      - name: Check exported symbols
+        run: |
+          expected=$'xmatch_api_version\nxmatch_create\nxmatch_destroy'
+          actual=$(nm -D --defined-only build/libmatching_engine.so | awk '{print $3}' | sort)
+          echo "$actual"
+          [ "$actual" = "$expected" ]
+
+  # ASan, UBSan and TSan, one build each, all on clang. Tests and a short
+  # benchmark run (randomised order flow) both run instrumented.
+  sanitizers:
+    name: ${{ matrix.sanitizer }} sanitizer
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [address, undefined, thread]
+    env:
+      CC: clang
+      CXX: clang++
+      ASAN_OPTIONS: detect_leaks=1:detect_stack_use_after_return=1:strict_init_order=1:check_initialization_order=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+    steps:
+      - uses: actions/checkout@v6
+
+      # Runner kernels use 32-bit mmap ASLR entropy, which sanitizer runtimes
+      # (TSan in particular) cannot map around: "unexpected memory mapping".
+      - name: Lower ASLR entropy for sanitizer runtimes
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Configure
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          -DENGINE_SANITIZER=${{ matrix.sanitizer }}
+          -DENGINE_WERROR=ON
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Test
+        run: ctest --test-dir build -j --output-on-failure
+
+      - name: Benchmark smoke run
+        run: ./build/engine_bench 200000 20 20000 42
+
+  # The documented library-only build: no GoogleTest download, no bench.
+  library-only:
+    name: ${{ matrix.compiler.name }} library-only
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { name: gcc, cc: gcc, cxx: g++ }
+          - { name: clang, cc: clang, cxx: clang++ }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DENGINE_BUILD_TESTS=OFF
+          -DENGINE_BUILD_BENCH=OFF
+          -DENGINE_WERROR=ON
+
+      - name: Build
+        run: cmake --build build -j

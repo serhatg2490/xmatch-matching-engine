@@ -1,0 +1,12 @@
+/* Export map for libmatching_engine.so: the three C ABI entry points and
+   nothing else. -fvisibility=hidden alone does not hide libstdc++ template
+   instantiations (namespace std has default visibility), which an unoptimised
+   build emits out of line. */
+{
+  global:
+    xmatch_api_version;
+    xmatch_create;
+    xmatch_destroy;
+  local:
+    *;
+};

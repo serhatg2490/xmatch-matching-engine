@@ -41,6 +41,14 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_TESTS=OFF -DENGINE_BUIL
 ```
 
 `-DENGINE_NATIVE_ARCH=ON` adds `-march=native`; it is off by default so builds stay portable.
+`-DENGINE_WERROR=ON` makes warnings errors in xmatch's own targets (not GoogleTest).
+`-DENGINE_SANITIZER=address|undefined|thread` instruments every target (use with `Debug`;
+UBSan is non-recoverable; gtest discovery moves to ctest time). Locally, TSan needs
+`setarch -R` (32-bit mmap ASLR entropy → "unexpected memory mapping").
+
+CI (`.github/workflows/ci.yml`): GCC/Clang × Release/Debug with `-Werror` (Debug adds
+`_GLIBCXX_ASSERTIONS`), clang ASan/UBSan/TSan, a bench smoke run per job, an
+exported-symbol check (exactly the three C entry points), and the library-only build on both compilers.
 
 Binaries get a build-tree RUNPATH, so `./build/engine_api_tests` resolves the `.so` with no
 `LD_LIBRARY_PATH`.
@@ -154,7 +162,7 @@ prose and the tests together.
 which `EXPECT`s `ApiCallStatus::kOk` on every call; use `engine.raw()` to assert another
 status. Re-entrant listener behaviour lives in `test_reentrancy.cpp`. Tests drive the engine through the public API only —
 except `test_internal_structures.cpp`, which unit-tests the `detail::` building blocks
-directly. The `.so` builds with hidden visibility (only the `XMATCH_EXPORT` C entry points
+directly. The `.so` builds with hidden visibility plus the `src/matching_engine.map` version script (only the `XMATCH_EXPORT` C entry points
 are exported), so the tests are split: `engine_api_tests` links only the `.so`, and
 `engine_internal_tests` links `matching_engine_core` — a static library of every source
 except `engine_api.cpp`, which the `.so` is also built from. Keep `engine_api.cpp` out of

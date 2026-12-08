@@ -22,6 +22,28 @@ if(ENGINE_NATIVE_ARCH)
   add_compile_options(-march=native)
 endif()
 
+option(ENGINE_WERROR "Treat warnings in xmatch's own targets as errors" OFF)
+
+# Instrument every target (core, .so, tests, GoogleTest, bench). Set before
+# FetchContent so GoogleTest is built with the same runtime. Any UB report is
+# fatal so CI fails instead of only printing.
+set(ENGINE_SANITIZER "" CACHE STRING "Sanitizer build: address, undefined or thread")
+set_property(CACHE ENGINE_SANITIZER PROPERTY STRINGS "" address undefined thread)
+if(ENGINE_SANITIZER)
+  if(NOT ENGINE_SANITIZER MATCHES "^(address|undefined|thread)$")
+    message(FATAL_ERROR "ENGINE_SANITIZER must be address, undefined or thread")
+  endif()
+  set(_san_flags -fsanitize=${ENGINE_SANITIZER} -fno-omit-frame-pointer)
+  if(ENGINE_SANITIZER STREQUAL "undefined")
+    list(APPEND _san_flags -fno-sanitize-recover=all)
+  endif()
+  add_compile_options(${_san_flags} -g -O1)
+  add_link_options(${_san_flags})
+  # List tests at ctest time, not as a post-build step: a sanitizer runtime
+  # failure must surface as a test failure, not a build failure.
+  set(CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE PRE_TEST)
+endif()
+
 # ---------------------------------------------------------------------------
 # Internal engine core: everything except the C ABI entry points. Compiled
 # once (PIC, hidden visibility) and linked into both the shared library and
@@ -66,7 +88,14 @@ set_target_properties(matching_engine PROPERTIES
   # xmatch::detail stays internal to the .so.
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON
+  # Relink when the export map changes.
+  LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/matching_engine.map
 )
+# Hidden visibility does not cover libstdc++ template instantiations that an
+# unoptimised build emits out of line; the version script makes the export
+# list exact regardless of compiler or optimisation level.
+target_link_options(matching_engine PRIVATE
+  "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/matching_engine.map")
 
 # No exceptions/RTTI concerns: we keep exceptions enabled (STL may use them
 # internally) but the engine itself never lets one cross the C ABI boundary
@@ -128,4 +157,14 @@ if(ENGINE_BUILD_BENCH)
     ${CMAKE_CURRENT_SOURCE_DIR}/include
   )
   target_compile_options(engine_bench PRIVATE -O3)
+endif()
+
+# -Werror on xmatch's own targets only; third-party code (GoogleTest) keeps
+# warnings as warnings.
+if(ENGINE_WERROR)
+  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench)
+    if(TARGET ${t})
+      target_compile_options(${t} PRIVATE -Werror)
+    endif()
+  endforeach()
 endif()
