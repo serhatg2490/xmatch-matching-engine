@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <type_traits>
 #include <vector>
 
 #include "xmatch/matching_engine_api.hpp"
@@ -165,5 +166,33 @@ TEST(ConfigureTest, SubmitCancelReplaceReturnNotConfiguredWithUnconfiguredEngine
     ASSERT_EQ(listener.events.size(), 1u);
     EXPECT_EQ(listener.events[0], Accepted(1));
 }
-} // namespace
 
+// Only xmatch_destroy() can free an engine.
+static_assert(!std::is_destructible_v<IMatchingEngine>);
+
+TEST(LifetimeTest, TopOfBookBeforeConfigureIsEmpty) {
+    RecordingListener listener;
+    EngineHandle engine(&listener);
+    TopOfBook tob = engine->top_of_book(1);
+    EXPECT_EQ(tob.bid_quantity, 0u);
+    EXPECT_EQ(tob.ask_quantity, 0u);
+}
+
+TEST(LifetimeTest, DestroyNullIsNoOp) {
+    xmatch_destroy(nullptr);
+}
+
+TEST(LifetimeTest, DestroyDropsRestingOrdersWithoutEvents) {
+    RecordingListener listener;
+    IMatchingEngine* engine = xmatch_create(&listener);
+    ASSERT_NE(engine, nullptr);
+    InstrumentConfig cfg{.instrument_id = 1, .reference_price = Px(25), .band_bps = 1000};
+    ASSERT_EQ(engine->configure(&cfg, 1, kTestMaxOrders), ConfigureResult::kOk);
+    ASSERT_EQ(engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10)),
+              ApiCallStatus::kOk);
+    listener.events.clear();
+
+    xmatch_destroy(engine);
+    EXPECT_TRUE(listener.events.empty());
+}
+} // namespace

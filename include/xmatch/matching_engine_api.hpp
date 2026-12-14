@@ -1,5 +1,5 @@
 // ============================================================================
-//  xmatch — public API of libmatching_engine.so (API version 7)
+//  xmatch — public API of libmatching_engine.so (API version 8)
 //  Copyright (c) 2025 Serhat Gul. MIT License; see LICENSE.
 //
 //  Link directly or dlopen(); a host needs only the three extern "C" symbols
@@ -40,7 +40,7 @@ using TradeId = std::uint64_t;  // engine-assigned: 1, 2, 3, ...
 using InstrumentId = std::uint32_t;
 using AggregateQuantity = std::uint64_t; // sum of Quantity values; cannot wrap
 
-inline constexpr std::uint32_t kApiVersion = 7;
+inline constexpr std::uint32_t kApiVersion = 8;
 inline constexpr Price kPriceScale = 10000;               // price units per 1.00
 inline constexpr std::uint32_t kBpsPerUnit = 10000;       // bps in 100%
 inline constexpr std::uint32_t kMaxBandBps = kBpsPerUnit; // widest band (100%)
@@ -190,8 +190,6 @@ public:
 
 class IMatchingEngine {
 public:
-    virtual ~IMatchingEngine() = default;
-
     // Declares the instruments; call first. The pointer is not retained.
     // Only the first successful call counts; later calls are ignored. A failed
     // call has no effect and may be retried.
@@ -221,7 +219,11 @@ public:
     [[nodiscard]] virtual ApiCallStatus replace(const ReplaceOrder& request) noexcept = 0;
 
     // Best bid/ask with aggregate sizes, O(1). Callable from callbacks.
+    // Unknown instrument or not configured: all zero.
     virtual TopOfBook top_of_book(InstrumentId instrument_id) const noexcept = 0;
+
+protected:
+    virtual ~IMatchingEngine() = default; // use xmatch_destroy()
 };
 
 } // namespace xmatch
@@ -234,10 +236,13 @@ extern "C" {
 // Returns xmatch::kApiVersion.
 XMATCH_EXPORT std::uint32_t xmatch_api_version();
 
-// `listener` must be non-null and outlive the engine. Never throws; returns
-// nullptr on failure.
+// `listener`: non-null, not owned, valid until xmatch_destroy() returns.
+// Never throws; nullptr on failure.
 XMATCH_EXPORT xmatch::IMatchingEngine* xmatch_create(xmatch::IEventListener* listener);
 
+// Only way to free an engine from xmatch_create(). nullptr: no-op. Twice, or
+// from a callback: UB. No events; resting orders are dropped. Never throws.
+// Call before dlclose().
 XMATCH_EXPORT void xmatch_destroy(xmatch::IMatchingEngine* engine);
 
 } // extern "C"

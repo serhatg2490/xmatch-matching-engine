@@ -144,6 +144,10 @@ Choices the API leaves open; tests pin each one.
   canceled with `kFokUnfillable`. The checks sit after the quantity check, so
   they consume the id like any other content error. Type and TIF come before
   tick/band because the type decides whether tick/band apply.
+- `~IMatchingEngine` is protected (API v8), so `delete` on the interface
+  does not compile and `xmatch_destroy()` is the only way to free an engine.
+  It stays virtual to keep the v7 vtable layout. Destroying emits no events:
+  resting orders are dropped, not canceled. `xmatch_destroy(nullptr)` is a no-op.
 - A callback's `top_of_book()` shows the book as processing has left it:
   the incoming order of a `submit()`, or a replaced order that loses
   priority, is not resting until its own call ends.

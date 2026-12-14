@@ -19,7 +19,7 @@ xmatch_create(xmatch::IEventListener* listener) {
 
 void xmatch_destroy(xmatch::IMatchingEngine* engine) {
     try {
-        delete engine;
+        delete static_cast<xmatch::detail::Engine*>(engine); // dtor is protected
     } catch (...) {
         // Never throw across the ABI.
     }

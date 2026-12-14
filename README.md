@@ -33,6 +33,8 @@ structures.
 - Deterministic: the same inputs always produce the same event stream.
 - Synchronous events: every callback fires before the triggering call
   returns. A callback may read `top_of_book()`.
+- Explicit lifetime: the engine does not own the listener; only
+  `xmatch_destroy()` frees an engine, emits no events and drops resting orders.
 
 Out of scope: auctions, circuit breakers, self-trade prevention,
 accounts/positions, persistence, networking, multithreading.
@@ -57,7 +59,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_TESTS=OFF -DENGINE_BUIL
 
 ## Usage
 
-The whole public API (version 7) is
+The whole public API (version 8) is
 [`include/xmatch/matching_engine_api.hpp`](include/xmatch/matching_engine_api.hpp);
 its comments are the specification.
 

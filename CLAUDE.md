@@ -129,6 +129,9 @@ prose and the tests together.
   quantities — `Level::total_qty`, the FOK pre-check, `TopOfBook` — is `AggregateQuantity`
   (`uint64_t`), which cannot wrap. `Level` stays 16 B because it keeps no order count
   (empty ⇔ `head == kInvalidSlot`).
+- **Destruction goes through `xmatch_destroy()` only (API v8).** `~IMatchingEngine` is
+  protected (still virtual); `xmatch_destroy` deletes via `detail::Engine*`, accepts
+  `nullptr`, and emits no events. The listener is not owned and must stay valid until it returns.
 - **Integer price arithmetic only** — `Price` is `int64_t` at 1/10000 units. No `float`
   or `double` anywhere near tick, band, or trade-price math. The band divisor is
   `kBpsPerUnit`, never `kPriceScale` — equal today, unrelated in meaning.
