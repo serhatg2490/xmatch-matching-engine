@@ -24,9 +24,13 @@ struct OrderRecord {
     Quantity filled_qty = 0; // cumulative fills against this id
     std::uint32_t prev = kInvalidSlot; // intrusive FIFO links within its level
     std::uint32_t next = kInvalidSlot;
-    std::uint32_t level_index = kInvalidSlot; // index into the book's level array
+    std::uint32_t level_index = kInvalidSlot; // index into the book's level array; kInvalidSlot unless resting
     Side side = Side::kBuy;
-    bool is_open = false; // true iff currently resting on the book
+    // true iff currently resting on the book. Between calls a record is
+    // either open (open_qty > 0, real level_index) or closed (open_qty 0,
+    // level_index/prev/next kInvalidSlot); price, side, instrument_id and
+    // filled_qty are kept as history.
+    bool is_open = false;
 };
 
 // DESIGN.md and BENCHMARK.md both quote 48 bytes per order, with the 8-byte

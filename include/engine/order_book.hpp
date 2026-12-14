@@ -83,7 +83,9 @@ public:
     // Unlinks `slot` from its current level (pool[slot].side/level_index
     // must still be valid). Safe to call with open_qty already at 0 (e.g.
     // right after a full fill) or with the live remaining quantity (cancel,
-    // replace-away).
+    // replace-away). Leaves the record closed: is_open false, open_qty 0,
+    // level_index and both links kInvalidSlot -- so read open_qty first if
+    // it is to be reported.
     void remove_resting(OrderPool& pool, std::uint32_t slot) noexcept;
 
     // Swaps `new_slot` into the exact FIFO position currently held by
@@ -93,7 +95,8 @@ public:
     // must already carry the side/price/open_qty it will rest with. The
     // level's aggregate quantity is adjusted by the qty delta; the bitmap
     // and the best-index cache are untouched (the level stays non-empty
-    // throughout).
+    // throughout). `old_slot` is left closed exactly as remove_resting()
+    // leaves it.
     void replace_in_place(OrderPool& pool, std::uint32_t old_slot, std::uint32_t new_slot) noexcept;
 
 private:

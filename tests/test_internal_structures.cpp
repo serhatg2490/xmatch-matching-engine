@@ -1,13 +1,15 @@
 // Focused unit tests for the low-level building blocks, independent of the
 // IMatchingEngine surface: the tick table, the price ladder (band -> array
 // index mapping), the level bitset (best-price relocation), the flat hash
-// map (order id index), and the chunked order pool.
+// map (order id index), the chunked order pool, and the order book's
+// closed-record state.
 #include <gtest/gtest.h>
 
 #include <stdexcept>
 
 #include "engine/flat_hash_map.hpp"
 #include "engine/level_bitset.hpp"
+#include "engine/order_book.hpp"
 #include "engine/order_pool.hpp"
 #include "engine/price_ladder.hpp"
 #include "engine/tick_table.hpp"
@@ -340,4 +342,87 @@ TEST(OrderPoolTest, SpansSeveralChunksWithAPartialLastChunk) {
     EXPECT_EQ(pool.size(), kCapacity);
     EXPECT_EQ(pool[kCapacity - 1].id, kCapacity - 1);
     EXPECT_EQ(pool.try_allocate(), kInvalidSlot);
+}
+
+// --------------------------------------------------------------------- //
+// OrderBook: closed-record state
+// --------------------------------------------------------------------- //
+
+namespace {
+
+constexpr Price kRef = 250000; // 25.00, +/-10% band, 0.02 tick
+
+std::uint32_t rest(OrderBook& book, OrderPool& pool, Price price, Quantity qty) {
+    std::uint32_t slot = pool.try_allocate();
+    pool[slot].open_qty = qty;
+    book.add_resting(pool, slot, Side::kBuy, price);
+    return slot;
+}
+
+const Level& level(const OrderBook& book, Price price) {
+    return book.level_at(Side::kBuy, static_cast<std::uint32_t>(book.price_to_index(price)));
+}
+
+// Does to a resting order exactly what the matching loop does on a full
+// fill before it calls remove_resting(): the order's open quantity and
+// the level's aggregate drop together.
+void fill_fully(OrderBook& book, OrderPool& pool, std::uint32_t slot) {
+    OrderRecord& rec = pool[slot];
+    book.level_at(rec.side, rec.level_index).total_qty -= rec.open_qty;
+    rec.filled_qty += rec.open_qty;
+    rec.open_qty = 0;
+}
+
+void expect_closed(const OrderRecord& rec, Price price) {
+    EXPECT_FALSE(rec.is_open);
+    EXPECT_EQ(rec.open_qty, 0u);
+    EXPECT_EQ(rec.level_index, kInvalidSlot);
+    EXPECT_EQ(rec.prev, kInvalidSlot);
+    EXPECT_EQ(rec.next, kInvalidSlot);
+    EXPECT_EQ(rec.price, price) << "price is kept as history";
+}
+
+} // namespace
+
+TEST(OrderBookTest, RemoveRestingLeavesRecordClosed) {
+    OrderBook book;
+    book.configure(1, kRef, 1000);
+    OrderPool pool(4);
+    std::uint32_t a = rest(book, pool, kRef, 100);
+    std::uint32_t b = rest(book, pool, kRef, 50);
+
+    // Cancel path: removed with its live quantity still open.
+    book.remove_resting(pool, a);
+    expect_closed(pool[a], kRef);
+    EXPECT_EQ(level(book, kRef).total_qty, 50u);
+
+    // Full-fill path: open quantity is already 0 when it is removed.
+    fill_fully(book, pool, b);
+    book.remove_resting(pool, b);
+    expect_closed(pool[b], kRef);
+    EXPECT_EQ(pool[b].filled_qty, 50u) << "fill history is kept";
+    EXPECT_EQ(level(book, kRef).total_qty, 0u);
+    EXPECT_EQ(level(book, kRef).head, kInvalidSlot);
+    EXPECT_FALSE(book.has_best(Side::kBuy));
+}
+
+TEST(OrderBookTest, ReplaceInPlaceLeavesOldRecordClosed) {
+    OrderBook book;
+    book.configure(1, kRef, 1000);
+    OrderPool pool(4);
+    std::uint32_t old_slot = rest(book, pool, kRef, 100);
+
+    // Same-price size reduction 100 -> 60, which keeps queue priority.
+    // replace_in_place() requires the new slot to arrive carrying the
+    // quantity it will rest with, as do_replace() sets it.
+    std::uint32_t new_slot = pool.try_allocate();
+    pool[new_slot].open_qty = 60;
+    book.replace_in_place(pool, old_slot, new_slot);
+
+    expect_closed(pool[old_slot], kRef);
+    EXPECT_TRUE(pool[new_slot].is_open);
+    EXPECT_EQ(pool[new_slot].open_qty, 60u);
+    EXPECT_EQ(pool[new_slot].level_index, static_cast<std::uint32_t>(book.price_to_index(kRef)));
+    EXPECT_EQ(level(book, kRef).head, new_slot);
+    EXPECT_EQ(level(book, kRef).total_qty, 60u);
 }

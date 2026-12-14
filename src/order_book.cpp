@@ -96,7 +96,11 @@ void OrderBook::remove_resting(OrderPool& pool, std::uint32_t slot) noexcept {
     if (rec.next != kInvalidSlot) pool[rec.next].prev = rec.prev; else lvl.tail = rec.prev;
     lvl.total_qty -= rec.open_qty; // safe no-op if already fully filled (open_qty == 0)
 
+    // Closed record: no open quantity, no level, no links. Callers that
+    // report the canceled quantity must read open_qty before this call.
     rec.is_open = false;
+    rec.open_qty = 0;
+    rec.level_index = kInvalidSlot;
     rec.prev = kInvalidSlot;
     rec.next = kInvalidSlot;
 
@@ -133,6 +137,8 @@ void OrderBook::replace_in_place(OrderPool& pool, std::uint32_t old_slot, std::u
     // exactly one occupant before and holds exactly one (the new slot) now.
 
     old_rec.is_open = false;
+    old_rec.open_qty = 0;
+    old_rec.level_index = kInvalidSlot;
     old_rec.prev = kInvalidSlot;
     old_rec.next = kInvalidSlot;
 }
