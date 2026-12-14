@@ -72,6 +72,8 @@ before touching any member, so a failure leaves the map intact.
   `UINT32_MAX` each cannot overflow it.
 - **Slots**: `kMaxOrderCapacity` is 2³² − 2, so every slot index stays below
   the `kInvalidSlot` sentinel (2³² − 1) and the slot counter cannot wrap.
+- **Trade ids**: each trade fully fills at least one order and slots are never
+  reused, so trades ≤ `max_orders` − 1 < 2³²; `TradeId` (`uint64_t`) cannot wrap.
 
 ## Error handling and validation
 
