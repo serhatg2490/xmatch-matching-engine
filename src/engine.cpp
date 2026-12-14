@@ -23,6 +23,13 @@ static_assert(noexcept(std::declval<OrderBook&>().replace_in_place(std::declval<
 static_assert(noexcept(std::declval<const OrderBook&>().top_of_book()));
 static_assert(noexcept(is_tick_aligned(0)));
 
+namespace {
+template <typename E>
+constexpr bool in_range(E value, E last) noexcept {
+    return std::to_underlying(value) <= std::to_underlying(last);
+}
+} // namespace
+
 Engine::Engine(IEventListener* listener) : listener_(listener) {}
 
 ConfigureResult Engine::configure(const InstrumentConfig* instruments, std::size_t count,
@@ -209,16 +216,24 @@ void Engine::do_submit(const NewOrder& order) noexcept {
     OrderRecord& rec = pool_[slot];
     rec.id = order.order_id;
     rec.instrument_id = order.instrument_id;
-    rec.side = order.side;
     order_index_.insert_no_grow(order.order_id, slot);
 
     if (order.quantity == 0) {
         listener_->on_rejected(order.order_id, RejectReason::kInvalidQuantity);
         return;
     }
+    if (!in_range(order.side, Side::kSell)) {
+        listener_->on_rejected(order.order_id, RejectReason::kInvalidSide);
+        return;
+    }
+    if (!in_range(order.type, OrderType::kMarket)) {
+        listener_->on_rejected(order.order_id, RejectReason::kInvalidOrderType);
+        return;
+    }
 
     bool is_market = (order.type == OrderType::kMarket);
-    if (is_market && order.tif == TimeInForce::kDay) {
+    if (!in_range(order.tif, TimeInForce::kFok) ||
+        (is_market && order.tif == TimeInForce::kDay)) {
         listener_->on_rejected(order.order_id, RejectReason::kInvalidTimeInForce);
         return;
     }
@@ -237,6 +252,7 @@ void Engine::do_submit(const NewOrder& order) noexcept {
         price = 0; // ignored for market orders
     }
 
+    rec.side = order.side;
     rec.open_qty = order.quantity;
     rec.filled_qty = 0;
     listener_->on_accepted(order.order_id);

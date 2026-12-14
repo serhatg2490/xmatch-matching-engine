@@ -132,18 +132,26 @@ Choices the API leaves open; tests pin each one.
 
 - `kNotConfigured` and `kReentrantCall` are call statuses, not reject
   reasons (API v6): the call consumes no id and delivers no `on_rejected`.
-  `RejectReason` value 7 (the old `kNotConfigured`) is retired rather than
-  reused, so a stale host can never misread a new value as an old one.
+- `RejectReason` values follow `submit()`'s check order exactly (API v7),
+  so the contract reads from the enum. They were renumbered before the
+  first release; there is no installed host to break.
+- `Side`, `OrderType` and `TimeInForce` are `uint8_t` enums the host can
+  fill with any byte. An out-of-range value is rejected (`kInvalidSide`,
+  `kInvalidOrderType`, `kInvalidTimeInForce`), never defaulted: before v7 a
+  bad side traded as a sell, a bad type as a limit, and a bad TIF as an IOC
+  canceled with `kFokUnfillable`. The checks sit after the quantity check, so
+  they consume the id like any other content error. Type and TIF come before
+  tick/band because the type decides whether tick/band apply.
 - A callback's `top_of_book()` shows the book as processing has left it:
   the incoming order of a `submit()`, or a replaced order that loses
   priority, is not resting until its own call ends.
-- An `order_id` is consumed at the uniqueness step, even if a later step
-  (quantity/TIF/tick/band) rejects the order. `replace()`'s `new_order_id`
+- An `order_id` is consumed once the order passes the capacity check, even if
+  a later step (quantity/side/type/TIF/tick/band) rejects the order. `replace()`'s `new_order_id`
   follows the same rule, except for a same-id replace or a replace down to
   zero open quantity (a plain cancel that never touches `new_order_id`).
 - `replace()` re-validates tick and band before registering `new_order_id`,
   so a failed replace leaves the original order open under its own id.
-- `kCapacityExceeded` (value 8) is checked right after the duplicate-id step
+- `kCapacityExceeded` is checked right after the duplicate-id step
   in `submit()`, so the id is not consumed. In `replace()` it is the last
   check before any state change.
 - A replace "increases quantity" (and loses priority) when the new open

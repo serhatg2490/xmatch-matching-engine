@@ -1,5 +1,5 @@
 // ============================================================================
-//  xmatch — public API of libmatching_engine.so (API version 6)
+//  xmatch — public API of libmatching_engine.so (API version 7)
 //  Copyright (c) 2025 Serhat Gul. MIT License; see LICENSE.
 //
 //  Link directly or dlopen(); a host needs only the three extern "C" symbols
@@ -39,7 +39,7 @@ using TradeId = std::uint64_t;  // engine-assigned: 1, 2, 3, ...
 using InstrumentId = std::uint32_t;
 using AggregateQuantity = std::uint64_t; // sum of Quantity values; cannot wrap
 
-inline constexpr std::uint32_t kApiVersion = 6;
+inline constexpr std::uint32_t kApiVersion = 7;
 inline constexpr Price kPriceScale = 10000;               // price units per 1.00
 inline constexpr std::uint32_t kBpsPerUnit = 10000;       // bps in 100%
 inline constexpr std::uint32_t kMaxBandBps = kBpsPerUnit; // widest band (100%)
@@ -74,18 +74,18 @@ enum class ApiCallStatus : std::uint8_t {
     kNotConfigured = 2, // configure() has not succeeded yet
 };
 
-// Why an order was refused. Validation stops at the first failure, in this order.
+// Why an order was refused. submit() checks in this order.
 enum class RejectReason : std::uint8_t {
-    kUnknownInstrument = 0,  // instrument_id not configured
-    kDuplicateOrderId = 1,   // order_id already used
-    kInvalidQuantity = 2,    // quantity is zero
-    kInvalidPriceTick = 3,   // price not on a tick
-    kPriceOutOfBand = 4,     // price outside the daily band
-    kInvalidTimeInForce = 5, // e.g. market order with kDay
-    kUnknownOrder = 6,       // no open order with that id
-    // 7 retired (was kNotConfigured before v6)
-    kCapacityExceeded = 8,   // max_orders reached; checked right after
-                             // kDuplicateOrderId, order_id NOT consumed
+    kUnknownInstrument = 0,
+    kDuplicateOrderId = 1,
+    kCapacityExceeded = 2,   // id not consumed
+    kInvalidQuantity = 3,    // zero; id consumed from here on
+    kInvalidSide = 4,
+    kInvalidOrderType = 5,
+    kInvalidTimeInForce = 6, // out of range, or market with kDay
+    kInvalidPriceTick = 7,   // limit only
+    kPriceOutOfBand = 8,     // limit only
+    kUnknownOrder = 9,       // cancel/replace
 };
 
 // Why an order (or its remainder) left the book.

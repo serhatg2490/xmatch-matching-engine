@@ -4,7 +4,7 @@
 
 - CPU: Intel Core Ultra 5 125H (hybrid P+E cores), 18 logical CPUs, up to 4.5 GHz.
 - RAM: 16 GB. On AC power.
-- OS: Linux 7.0 (Ubuntu 24.04 userspace), GCC 13.3, `-O3 -DNDEBUG`, C++20.
+- OS: Linux 7.0 (Ubuntu 24.04 userspace), GCC 13.3, `-O3 -DNDEBUG`, C++23.
 - A shared development machine, not an isolated benchmark box: no
   `isolcpus`/`nohz_full`, no real-time scheduling, frequency scaling on.
   Runs are pinned with `taskset -c 4`. This mainly affects the `max` column.
@@ -30,9 +30,9 @@ did not return `kOk`.
 
 | seed | p50 (ns) | p90 (ns) | p99 (ns) | p99.9 (ns) | max (ns) | throughput (ops/s) |
 |---|---|---|---|---|---|---|
-| 42  | 235 | 438 | 658 | 909 | 30,601 | 2,542,394 |
-| 123 | 234 | 435 | 644 | 887 | 62,728 | 2,561,172 |
-| 777 | 234 | 434 | 639 | 886 | 27,189 | 2,562,682 |
+| 42  | 229 | 422 | 596 | 838 | 392,700 | 2,670,002 |
+| 123 | 228 | 421 | 589 | 828 | 91,895 | 2,687,490 |
+| 777 | 229 | 421 | 591 | 830 | 48,915 | 2,678,617 |
 
 - RSS is ~899 MB before and after the timed loop. The benchmark passes
   `max_orders = warmup_ops + num_ops` (10.5M) to `configure()`, which
@@ -42,8 +42,8 @@ did not return `kOk`.
 
 ## Interpretation
 
-- **p50–p99.9 are stable**, within a few nanoseconds across seeds: ~234 ns
-  median, p99.9 under 1 µs, ~2.55M ops/sec on one core.
+- **p50–p99.9 are stable**, within a few nanoseconds across seeds: ~229 ns
+  median, p99.9 under 1 µs, ~2.68M ops/sec on one core.
 - **`max` is not reproducible.** It changes run to run without tracking any
   op type, which points to scheduler preemption on a non-isolated core, not
   the engine. Measuring true tail latency needs an isolated core.

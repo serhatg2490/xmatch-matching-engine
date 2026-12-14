@@ -1,4 +1,4 @@
-# xmatch — a low-latency equity matching engine in C++20
+# xmatch — a low-latency equity matching engine in C++23
 
 A single-threaded, price/time-priority matching engine for a continuous
 cash-equity session. It ships as a shared library (`libmatching_engine.so`)
@@ -55,7 +55,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_TESTS=OFF -DENGINE_BUIL
 
 ## Usage
 
-The whole public API (version 6) is
+The whole public API (version 7) is
 [`include/xmatch/matching_engine_api.hpp`](include/xmatch/matching_engine_api.hpp);
 its comments are the specification.
 
@@ -149,7 +149,7 @@ bench/            latency/throughput benchmark
 
 ## Tools
 
-C++20, GCC 13, CMake 3.28, GoogleTest 1.15.2. Developed with Claude
+C++23, GCC 13, CMake 3.28, GoogleTest 1.15.2. Developed with Claude
 (Anthropic) as a pair-programming aid; all design decisions, code and
 documentation were reviewed by the author.
 

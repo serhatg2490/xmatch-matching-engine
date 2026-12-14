@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `xmatch` — a single-threaded, price/time-priority matching engine for a continuous
 cash-equity session, shipped as `libmatching_engine.so` behind a three-symbol C ABI
-(`xmatch_api_version`, `xmatch_create`, `xmatch_destroy`). C++20, Linux x86-64,
+(`xmatch_api_version`, `xmatch_create`, `xmatch_destroy`). C++23, Linux x86-64,
 standard library only; GoogleTest is built only for the test target.
 
 `README.md` is the usage/feature overview 
@@ -135,11 +135,12 @@ prose and the tests together.
 - **Pool slots are never recycled and `FlatHashMap` never erases.** `order_id` is unique
   for the engine's lifetime, so `replace()` allocates a *fresh* slot for `new_order_id`
   rather than renaming the old record.
-- **Validation order is fixed** and mirrors the `RejectReason` enum order (value 7 is
-  retired; it was `kNotConfigured` before v6), except `kCapacityExceeded` (value 8), checked right after the
-  duplicate-id step (after tick/band in `replace()`), which also consumes no id. An `order_id`
-  is consumed at the uniqueness step — it stays spent even if a later step rejects the
-  submission.
+- **Validation order is fixed** and `submit()` follows the `RejectReason` enum order exactly
+  (API v7): instrument, duplicate id, capacity, quantity, side, type, TIF, tick, band.
+  Out-of-range `Side`/`OrderType`/`TimeInForce` values are rejected, never defaulted.
+  `replace()` checks unknown order, duplicate id, tick, band, capacity. The `order_id` is
+  consumed once the order passes the capacity check; it stays spent even if a later step
+  rejects the submission.
 - **`replace()` re-validates tick/band before registering `new_order_id` or allocating**,
   so a failed same-id replace leaves the original order open and reachable under its own id.
   Priority is judged against *current open* quantity: reprice or size increase goes to the

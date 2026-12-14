@@ -53,6 +53,55 @@ TEST_F(ValidationTest, MarketDayRejected) {
     EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidTimeInForce));
 }
 
+TEST_F(ValidationTest, InvalidSideRejected) {
+    engine->submit(MakeLimit(1, 1, static_cast<Side>(255), TimeInForce::kDay, Px(25), 10));
+    ASSERT_EQ(listener.events.size(), 1u);
+    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidSide));
+    EXPECT_EQ(engine->top_of_book(1).ask_quantity, 0u);
+}
+
+TEST_F(ValidationTest, InvalidOrderTypeRejected) {
+    engine->submit(NewOrder{.order_id = 1, .instrument_id = 1, .side = Side::kBuy,
+                            .type = static_cast<OrderType>(255), .tif = TimeInForce::kDay,
+                            .price = Px(25), .quantity = 10});
+    ASSERT_EQ(listener.events.size(), 1u);
+    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidOrderType));
+    EXPECT_EQ(engine->top_of_book(1).bid_quantity, 0u);
+}
+
+TEST_F(ValidationTest, OutOfRangeTimeInForceRejected) {
+    engine->submit(MakeLimit(1, 1, Side::kBuy, static_cast<TimeInForce>(255), Px(25), 10));
+    engine->submit(MakeMarket(2, 1, Side::kBuy, static_cast<TimeInForce>(3), 10));
+    ASSERT_EQ(listener.events.size(), 2u);
+    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidTimeInForce));
+    EXPECT_EQ(listener.events[1], Rejected(2, RejectReason::kInvalidTimeInForce));
+}
+
+TEST_F(ValidationTest, EnumChecksFollowQuantityAndPrecedeTick) {
+    const auto bad_side = static_cast<Side>(2);
+    const auto bad_tif = static_cast<TimeInForce>(9);
+    engine->submit(MakeLimit(1, 1, bad_side, TimeInForce::kDay, Px(25), 0));
+    engine->submit(NewOrder{.order_id = 2, .instrument_id = 1, .side = bad_side,
+                            .type = static_cast<OrderType>(7), .tif = bad_tif,
+                            .price = Px(25), .quantity = 10});
+    engine->submit(NewOrder{.order_id = 3, .instrument_id = 1, .side = Side::kBuy,
+                            .type = static_cast<OrderType>(7), .tif = bad_tif,
+                            .price = Px(25), .quantity = 10});
+    engine->submit(MakeLimit(4, 1, Side::kBuy, bad_tif, Px(27, 5100), 10)); // off-tick, out of band
+    ASSERT_EQ(listener.events.size(), 4u);
+    EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidQuantity));
+    EXPECT_EQ(listener.events[1], Rejected(2, RejectReason::kInvalidSide));
+    EXPECT_EQ(listener.events[2], Rejected(3, RejectReason::kInvalidOrderType));
+    EXPECT_EQ(listener.events[3], Rejected(4, RejectReason::kInvalidTimeInForce));
+}
+
+TEST_F(ValidationTest, EnumRejectConsumesId) {
+    engine->submit(MakeLimit(1, 1, static_cast<Side>(255), TimeInForce::kDay, Px(25), 10));
+    engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
+    ASSERT_EQ(listener.events.size(), 2u);
+    EXPECT_EQ(listener.events[1], Rejected(1, RejectReason::kDuplicateOrderId));
+}
+
 TEST_F(ValidationTest, InvalidTickRejected) {
     // 25.11: off the 0.02 tick.
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25, 1100), 10));
