@@ -8,10 +8,7 @@
 namespace xmatch::detail {
 
 void PriceLadder::build(Price band_lo, Price band_hi) {
-    // Engine::configure rejects such a band with kInvalidArgument before it
-    // gets here. Checking again costs nothing at configure time, and it
-    // keeps the uint32 indices below from wrapping in a release build,
-    // where an assert would compile away.
+    // configure() already rejects this; re-check so uint32 indices can't wrap.
     if (price_level_count(band_lo, band_hi) > kMaxPriceLevels) {
         throw std::length_error("PriceLadder: band spans more than kMaxPriceLevels levels");
     }
@@ -19,19 +16,16 @@ void PriceLadder::build(Price band_lo, Price band_hi) {
     std::vector<Segment> segments;
     segments.reserve(kTickBracketCount);
 
-    // Walk the one shared tick schedule (engine/tick_table.hpp) rather than a
-    // private copy of its breakpoints, so adding or moving a bracket there
-    // re-segments the ladder here automatically. price_level_count() walks
-    // it with the same tick_span_at(), so the two always agree.
+    // Same tick_span_at() walk as price_level_count(), so the two agree.
     std::uint64_t next_index = 0;
     for (Price cur = band_lo; cur <= band_hi;) {
         const TickSpan span = tick_span_at(cur, band_hi);
-        // Fits in uint32: the total is <= kMaxPriceLevels (checked above).
+        // <= kMaxPriceLevels, fits uint32.
         segments.push_back(Segment{span, static_cast<std::uint32_t>(next_index)});
         next_index += span.count;
         cur = span.hi + span.tick;
     }
-    // Commit only after every allocating step has succeeded (strong guarantee)
+    // Commit after all allocation (strong guarantee).
     segments_.swap(segments);
     total_count_ = static_cast<std::uint32_t>(next_index);
     band_lo_ = band_lo;

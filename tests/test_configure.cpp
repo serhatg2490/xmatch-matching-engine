@@ -41,10 +41,8 @@ TEST(ConfigureTest, CanBeConfiguredAfterFirstConfigureFails) {
     RecordingListener listener;
     EngineHandle engine(&listener);
     InstrumentConfig cfg{.instrument_id = 1, .reference_price = Px(25), .band_bps = 1000};
-    // Configuring with a null pointer and SIZE_MAX returns ConfigureResult::kInvalidArgument
     ASSERT_EQ(engine->configure(nullptr, SIZE_MAX, kTestMaxOrders), ConfigureResult::kInvalidArgument);
-    // Now configure with a proper instrument, which should succeed 
-    // and leave the engine usable.
+    // Retry succeeds and the engine is usable.
     ASSERT_EQ(engine->configure(&cfg, 1, kTestMaxOrders), ConfigureResult::kOk);
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
 
@@ -64,8 +62,7 @@ TEST(ConfigureTest, InvalidConfigurationParametersAreRejected) {
     ASSERT_EQ(engine->configure(nullptr, 1, kTestMaxOrders), ConfigureResult::kInvalidArgument);
     ASSERT_EQ(engine->configure(&cfg, std::size_t{UINT32_MAX} + 1, kTestMaxOrders), ConfigureResult::kInvalidArgument);
     ASSERT_EQ(engine->configure(&cfg, 0, kTestMaxOrders), ConfigureResult::kInvalidArgument);
-    // max_orders is zero, or large enough that a slot index could equal the internal sentinel.
-    // Rejected before any allocation, so the oversized value costs nothing.
+    // max_orders 0 or above kMaxOrderCapacity; rejected before allocating.
     ASSERT_EQ(engine->configure(&cfg, 1, 0), ConfigureResult::kInvalidArgument);
     ASSERT_EQ(engine->configure(&cfg, 1, kMaxOrderCapacity + 1), ConfigureResult::kInvalidArgument);
     // Reference price is zero
@@ -113,18 +110,16 @@ TEST(ConfigureTest, BandWiderThanMaxPriceLevelsIsRejected) {
     RecordingListener listener;
     EngineHandle engine(&listener);
 
-    // 50% band at 1,677,721.60: tick 0.10 throughout, kMaxPriceLevels + 1 levels.
+    // kMaxPriceLevels + 1 levels.
     InstrumentConfig over{.instrument_id = 1, .reference_price = Price{16777216000}, .band_bps = 5000};
     EXPECT_EQ(engine->configure(&over, 1, kTestMaxOrders), ConfigureResult::kInvalidArgument);
 
-    // The level count of this band used to wrap uint32 down to 4500, after
-    // which a resting order at 100.10 was written past the level arrays.
+    // Regression: level count once wrapped uint32.
     InstrumentConfig wrapping{.instrument_id = 1, .reference_price = Price{2147484148000},
                               .band_bps = kMaxBandBps};
     EXPECT_EQ(engine->configure(&wrapping, 1, kTestMaxOrders), ConfigureResult::kInvalidArgument);
 
-    // A bad band anywhere in the array rejects the whole call, and the engine
-    // stays unconfigured and retryable.
+    // One bad band rejects the whole call; engine stays retryable.
     std::vector<InstrumentConfig> cfgs = {
         InstrumentConfig{.instrument_id = 1, .reference_price = Px(25), .band_bps = 1000},
         over,
@@ -150,20 +145,18 @@ TEST(ConfigureTest, SubmitCancelReplaceReturnNotConfiguredWithUnconfiguredEngine
                   ApiCallStatus::kNotConfigured);
     };
 
-    // No event at all: the call itself did nothing.
+    // No events.
     call_all();
     EXPECT_TRUE(listener.events.empty());
 
-    // Still not configured after a failed configure() attempt.
+    // A failed configure() changes nothing.
     ASSERT_EQ(engine->configure(nullptr, 0, kTestMaxOrders), ConfigureResult::kInvalidArgument);
     call_all();
     EXPECT_TRUE(listener.events.empty());
 
-    // Now configure with a valid configuration. Order id 1 was never
-    // consumed by the calls above, so it is accepted.
+    // Id 1 was never consumed, so it is accepted now.
     InstrumentConfig cfg{.instrument_id = 1, .reference_price = Px(25), .band_bps = 1000};
     ASSERT_EQ(engine->configure(&cfg, 1, kTestMaxOrders), ConfigureResult::kOk);
-    // Submit an order
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
     // There is one resting order on instrument 1, and the book is consistent.
     TopOfBook tob = engine->top_of_book(1);

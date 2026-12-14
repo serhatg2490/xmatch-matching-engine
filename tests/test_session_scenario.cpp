@@ -1,12 +1,5 @@
-// End-to-end session scenario: a short run against one instrument in the
-// 0.05-tick regime that exercises resting orders, an IOC sweep that fills in
-// full across two resting orders, a same-price size reduction of a partially
-// filled order, an IOC remainder, an FOK that fills exactly, a tick reject and
-// a cancel of an id that is no longer open.
-//
-// The expected event stream below is written out in full and asserted
-// position by position, so any change in event ordering, trade sequencing or
-// field values fails here first.
+// End-to-end session asserted event-for-event: regression net for event
+// order, trade sequencing and replace semantics.
 #include <gtest/gtest.h>
 
 #include "xmatch/matching_engine_api.hpp"

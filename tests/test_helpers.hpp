@@ -12,11 +12,8 @@
 
 namespace xmatch::test {
 
-// Fixed-point helper: TRY with up to 4 decimals -> Price (1/10000 TRY).
 constexpr Price try_price(std::int64_t whole_x10000) { return whole_x10000; }
-// e.g. Px(25, 1000) == 25.1000 TRY == 251000. Kept explicit/verbose on
-// purpose in the session-scenario test so each price literal stays readable
-// at a glance.
+// Px(25, 1000) == 25.1000 == 251000.
 constexpr Price Px(std::int64_t major, std::int64_t minor4 = 0) {
     return major * 10000 + minor4;
 }
@@ -120,7 +117,7 @@ public:
     }
 };
 
-// Callback contract (API v3): every IEventListener method is noexcept.
+// Listener methods are noexcept (API v3).
 static_assert(noexcept(std::declval<IEventListener&>().on_accepted(OrderId{})));
 static_assert(noexcept(std::declval<IEventListener&>().on_rejected(OrderId{}, RejectReason{})));
 static_assert(noexcept(std::declval<IEventListener&>().on_trade(
@@ -128,7 +125,7 @@ static_assert(noexcept(std::declval<IEventListener&>().on_trade(
 static_assert(noexcept(std::declval<IEventListener&>().on_canceled(OrderId{}, Quantity{}, CancelReason{})));
 static_assert(noexcept(std::declval<IEventListener&>().on_replaced(OrderId{}, OrderId{}, Price{}, Quantity{})));
 
-// Order entry reports the call's own outcome (API v6).
+// Order entry returns ApiCallStatus (API v6).
 static_assert(std::is_same_v<decltype(std::declval<IMatchingEngine&>().submit(NewOrder{})), ApiCallStatus>);
 static_assert(std::is_same_v<decltype(std::declval<IMatchingEngine&>().cancel(CancelOrder{})), ApiCallStatus>);
 static_assert(std::is_same_v<decltype(std::declval<IMatchingEngine&>().replace(ReplaceOrder{})), ApiCallStatus>);
@@ -160,13 +157,10 @@ inline NewOrder MakeMarket(OrderId id, InstrumentId inst, Side side, TimeInForce
                      .tif = tif, .price = 0, .quantity = qty};
 }
 
-// max_orders for tests that don't exercise the capacity limit: far more than
-// any test submits, and small enough that each engine reserves only a few MB.
+// Ample for every test, only a few MB.
 inline constexpr std::uint32_t kTestMaxOrders = 1u << 16;
 
-// Forwards to an engine and expects every submit/cancel/replace to return
-// ApiCallStatus::kOk, so tests about order outcomes check the call status
-// without spelling it out at each call site.
+// Forwards calls, EXPECTing ApiCallStatus::kOk on submit/cancel/replace.
 class CheckedEngine {
 public:
     explicit CheckedEngine(IMatchingEngine* engine) : engine_(engine) {}
@@ -184,8 +178,7 @@ private:
     IMatchingEngine* engine_;
 };
 
-// RAII wrapper around xmatch_create/destroy. `->` goes through CheckedEngine;
-// raw() gives the engine itself, for tests that assert a non-kOk status.
+// RAII xmatch_create/destroy. `->` is checked; raw() for non-kOk asserts.
 class EngineHandle {
 public:
     explicit EngineHandle(IEventListener* listener)

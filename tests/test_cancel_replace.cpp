@@ -57,8 +57,7 @@ TEST_F(CancelReplaceTest, QuantityDecreaseAtSamePriceKeepsTimePriority) {
 
     listener.events.clear();
     engine->submit(MakeLimit(3, 1, Side::kSell, TimeInForce::kIoc, Px(25, 1000), 70));
-    // id10 (was id1) must still be head: fills first, for its full 60, then
-    // id2 fills for the remaining 10.
+    // id10 (was id1) still head: fills 60, then id2 fills 10.
     std::vector<RecordedEvent> expected = {
         Accepted(3),
         Trade(1, Px(25, 1000), 60, /*resting=*/10, /*aggr=*/3, Side::kSell),
@@ -79,8 +78,7 @@ TEST_F(CancelReplaceTest, QuantityIncreaseAtSamePriceLosesTimePriority) {
 
     listener.events.clear();
     engine->submit(MakeLimit(3, 1, Side::kSell, TimeInForce::kIoc, Px(25, 1000), 60));
-    // id2 kept its original head position (never touched); id10 now sits
-    // behind it, having lost priority via the quantity increase.
+    // id2 is head; id10 lost priority by increasing quantity.
     std::vector<RecordedEvent> expected = {
         Accepted(3),
         Trade(1, Px(25, 1000), 50, /*resting=*/2, /*aggr=*/3, Side::kSell),
@@ -95,7 +93,7 @@ TEST_F(CancelReplaceTest, PriceChangeMakesOrderMarketableAfterReplace) {
     engine->submit(MakeLimit(2, 1, Side::kBuy, TimeInForce::kDay, Px(25, 1000), 50));  // non-marketable bid
     listener.events.clear();
 
-    // Move id2's price up to 25.12: now crosses the resting ask.
+    // Reprice id2 to 25.12: crosses the ask.
     engine->replace(ReplaceOrder{.order_id = 2, .new_order_id = 20, .new_price = Px(25, 1200), .new_quantity = 50});
 
     std::vector<RecordedEvent> expected = {
@@ -141,7 +139,7 @@ TEST_F(CancelReplaceTest, ReplaceTickFailureLeavesOldOrderUntouched) {
     EXPECT_EQ(tob.bid_price, Px(25, 1000));
     EXPECT_EQ(tob.bid_quantity, 50u);
 
-    // original id still cancellable; new_order_id was never consumed.
+    // Original still cancelable; new_order_id not consumed.
     listener.events.clear();
     engine->cancel(CancelOrder{.order_id = 1});
     EXPECT_EQ(listener.events[0], Canceled(1, 50, CancelReason::kUserRequested));
@@ -187,7 +185,7 @@ TEST_F(CancelReplaceTest, ReplaceNewQuantityBelowAlreadyFilledIsClampedNotUnderf
     engine->submit(MakeLimit(2, 1, Side::kSell, TimeInForce::kIoc, Px(25, 1000), 70)); // open=30, filled=70
     listener.events.clear();
 
-    // new_quantity (10) is less than already_filled (70): open must clamp to 0, not underflow.
+    // new_quantity 10 < filled 70: clamps to 0, no underflow.
     engine->replace(ReplaceOrder{.order_id = 1, .new_order_id = 10, .new_price = Px(25, 1000), .new_quantity = 10});
     ASSERT_EQ(listener.events.size(), 1u);
     EXPECT_EQ(listener.events[0], Canceled(1, 30, CancelReason::kUserRequested));
@@ -203,22 +201,22 @@ TEST(ReplaceCapacityTest, ReplaceAtCapacityKeepsOriginalOrder) {
     engine->replace(ReplaceOrder{.order_id = 1, .new_order_id = 2, .new_price = Px(25, 1000), .new_quantity = 20});
     listener.events.clear();
 
-    // Both slots are used. Every replace that needs a new slot is refused...
+    // Pool full: replaces needing a slot are refused...
     engine->replace(ReplaceOrder{.order_id = 2, .new_order_id = 3, .new_price = Px(25, 2000), .new_quantity = 20});
     engine->replace(ReplaceOrder{.order_id = 2, .new_order_id = 2, .new_price = Px(25, 1000), .new_quantity = 5});
-    // ...but tick validation still comes first.
+    // ...but tick is checked first.
     engine->replace(ReplaceOrder{.order_id = 2, .new_order_id = 4, .new_price = Px(25, 1050), .new_quantity = 20});
     ASSERT_EQ(listener.events.size(), 3u);
     EXPECT_EQ(listener.events[0], Rejected(3, RejectReason::kCapacityExceeded));
     EXPECT_EQ(listener.events[1], Rejected(2, RejectReason::kCapacityExceeded));
     EXPECT_EQ(listener.events[2], Rejected(4, RejectReason::kInvalidPriceTick));
 
-    // The original order is still on the book exactly as it was.
+    // Original order unchanged.
     TopOfBook tob = engine->top_of_book(1);
     EXPECT_EQ(tob.bid_price, Px(25, 1000));
     EXPECT_EQ(tob.bid_quantity, 20u);
 
-    // A replace down to zero is a plain cancel and needs no slot.
+    // Replace to zero = cancel, needs no slot.
     listener.events.clear();
     engine->replace(ReplaceOrder{.order_id = 2, .new_order_id = 5, .new_price = Px(25, 1000), .new_quantity = 0});
     ASSERT_EQ(listener.events.size(), 1u);

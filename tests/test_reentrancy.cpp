@@ -11,10 +11,8 @@ using namespace xmatch::test;
 
 namespace {
 
-// Records every event into `rec`, then runs `hook` against the engine from
-// inside the callback -- a listener that calls back into the engine. Events
-// raised while the hook runs do not run it again, so an engine that let the
-// nested call through fails the event assertions instead of recursing.
+// Records events, then calls `hook` into the engine from the callback. The
+// hook does not nest, so a leaky engine fails assertions instead of recursing.
 class ReentrantListener final : public IEventListener {
 public:
     RecordingListener rec;
@@ -77,8 +75,7 @@ TEST_F(ReentrancyTest, CallsFromEveryCallbackReturnReentrantAndDoNothing) {
     engine->submit(MakeLimit(1, 1, Side::kSell, TimeInForce::kDay, Px(25), 10));
     listener.rec.events.clear();
 
-    // From every callback: try to add liquidity, pull liquidity, modify an
-    // order, and reconfigure. None of it may take effect.
+    // Every callback tries submit/cancel/replace/configure; none may take effect.
     std::vector<ApiCallStatus> statuses;
     std::vector<ConfigureResult> configure_results;
     InstrumentConfig other{.instrument_id = 2, .reference_price = Px(25), .band_bps = 1000};
@@ -96,7 +93,7 @@ TEST_F(ReentrancyTest, CallsFromEveryCallbackReturnReentrantAndDoNothing) {
     engine->cancel(CancelOrder{.order_id = 3});                                // canceled
     engine->submit(MakeLimit(2, 1, Side::kBuy, TimeInForce::kDay, Px(25), 1)); // rejected: duplicate id
 
-    // Only the outer calls' events, in their contract order.
+    // Only the outer calls' events.
     ExpectEvents({
         Accepted(2),
         Trade(1, Px(25), 10, /*resting=*/1, /*aggr=*/2, Side::kBuy),
@@ -111,7 +108,7 @@ TEST_F(ReentrancyTest, CallsFromEveryCallbackReturnReentrantAndDoNothing) {
     ASSERT_EQ(configure_results.size(), 5u);
     for (ConfigureResult r : configure_results) EXPECT_EQ(r, ConfigureResult::kAlreadyConfigured);
 
-    // The book saw none of the nested calls, and their ids were not consumed.
+    // Nested calls changed nothing and consumed no ids.
     listener.hook = nullptr;
     TopOfBook tob = engine->top_of_book(1);
     EXPECT_EQ(tob.bid_quantity, 0u);
@@ -127,8 +124,7 @@ TEST_F(ReentrancyTest, FokStaysAllOrNothingWhenListenerPullsLiquidity) {
     engine->submit(MakeLimit(2, 1, Side::kSell, TimeInForce::kDay, Px(25, 200), 5));
     listener.rec.events.clear();
 
-    // The FOK pre-check counted order 2. A listener that cancelled it from a
-    // callback would otherwise leave the FOK half-filled.
+    // FOK pre-check counted order 2; a nested cancel would half-fill the FOK.
     std::vector<ApiCallStatus> statuses;
     listener.hook = [&](IMatchingEngine& e) { statuses.push_back(e.cancel(CancelOrder{.order_id = 2})); };
 
@@ -155,7 +151,7 @@ TEST_F(ReentrancyTest, TopOfBookFromCallbackShowsBookAsProcessingLeftIt) {
     engine->submit(MakeLimit(3, 1, Side::kBuy, TimeInForce::kDay, Px(25, 200), 12));
 
     ASSERT_EQ(seen.size(), 3u); // accepted, trade, trade
-    // on_accepted: nothing has matched yet.
+    // on_accepted: nothing matched yet.
     EXPECT_EQ(seen[0].ask_price, Px(25));
     EXPECT_EQ(seen[0].ask_quantity, 5u);
     EXPECT_EQ(seen[0].bid_quantity, 0u);
@@ -163,8 +159,7 @@ TEST_F(ReentrancyTest, TopOfBookFromCallbackShowsBookAsProcessingLeftIt) {
     EXPECT_EQ(seen[1].ask_price, Px(25, 200));
     EXPECT_EQ(seen[1].ask_quantity, 5u);
     EXPECT_EQ(seen[1].bid_quantity, 0u);
-    // Second fill: the ask side is empty and the incoming order, still being
-    // processed, is not resting yet.
+    // Second fill: asks empty; incoming order not resting yet.
     EXPECT_EQ(seen[2].ask_quantity, 0u);
     EXPECT_EQ(seen[2].bid_quantity, 0u);
 

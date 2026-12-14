@@ -8,35 +8,22 @@
 
 namespace xmatch::detail {
 
-// Open-addressing, linear-probing map from a 64-bit key to a 32-bit value.
-//
-// Design notes (see DESIGN.md for the full rationale):
-//  - Insert/find only; entries are never erased. The engine never needs to
-//    forget an order_id (ids are unique for the lifetime of the instance),
-//    so we don't pay for tombstone handling or backward-shift deletion.
-//  - reserve() up front sizes the backing array. The engine reserves for its
-//    whole order capacity in configure() and inserts on the hot path with
-//    insert_no_grow(), which never rehashes. insert() still grows (doubling
-//    + full rehash) for configure()-time and test use.
-//  - Grow-only: since size_ never decreases there is nothing to gain from
-//    shrinking, and rehash() never goes below capacity_for(size_). That
-//    floor is what lets the re-placement loop run without a nested rehash.
-//  - Keys are run through a 64-bit avalanche mix (splitmix64 finalizer)
-//    before probing, since client order ids are frequently small sequential
-//    integers that would otherwise cluster in the low buckets.
+// Linear-probing map, uint64 key -> uint32 value. Insert/find only (ids are
+// never forgotten), grow-only. Keys are splitmix64-mixed so sequential ids
+// don't cluster. See DESIGN.md.
 class FlatHashMap {
 public:
     static constexpr std::uint32_t kEmpty = 0xFFFFFFFFu;
 
     FlatHashMap() { rehash(1u << 4); }
 
-    // Grow-only: a request at or below the current capacity is a no-op.
+    // No-op at or below current capacity.
     void reserve(std::size_t n) {
         std::size_t cap = capacity_for(n);
         if (cap > capacity_) rehash(cap);
     }
 
-    // Returns pointer to slot value if key present, else nullptr.
+    // nullptr if absent.
     std::uint32_t* find(std::uint64_t key) noexcept {
         std::size_t idx = mix(key) & mask_;
         for (;;) {
@@ -53,33 +40,26 @@ public:
 
     bool contains(std::uint64_t key) const noexcept { return find(key) != nullptr; }
 
-    // Updates the value for a key that is already present. Used by
-    // replace() when new_order_id == order_id (in-place id reuse); the
-    // find+assign happens in one call so no rehash can occur in between.
+    // Overwrites an existing key's value (same-id replace).
     void assign_existing(std::uint64_t key, std::uint32_t value) noexcept {
         std::uint32_t* v = find(key);
         assert(v && "assign_existing called on absent key");
         *v = value;
     }
 
-    // Inserts key->value, doubling the table first if it is at the load
-    // limit (may throw bad_alloc). configure()-time and tests only; the hot
-    // path uses insert_no_grow(). Caller must ensure key is not already
-    // present (the engine always checks contains() first).
+    // May double the table (bad_alloc). Not for the hot path. Key must be new.
     void insert(std::uint64_t key, std::uint32_t value) {
         if (!has_room_for(1)) rehash(capacity_ << 1);
         place(key, value);
     }
 
-    // Hot-path insert: never rehashes, never allocates. Caller guarantees
-    // room (has_room_for(1)); the engine does so by reserving the table for
-    // the pool's whole capacity. Same no-duplicate precondition as insert().
+    // Hot path: never allocates. Requires has_room_for(1) and a new key.
     void insert_no_grow(std::uint64_t key, std::uint32_t value) noexcept {
         assert(has_room_for(1) && "insert_no_grow on a FlatHashMap at its load limit");
         place(key, value);
     }
 
-    // True if n more entries fit without exceeding kMaxLoadFactor.
+    // n more entries fit under kMaxLoadFactor.
     bool has_room_for(std::size_t n) const noexcept {
         return size_ + n <= static_cast<std::size_t>(static_cast<double>(capacity_) * kMaxLoadFactor);
     }
@@ -95,11 +75,7 @@ private:
 
     static constexpr double kMaxLoadFactor = 0.7;
 
-    // Smallest capacity that holds n entries under kMaxLoadFactor.
-    // std::bit_ceil (<bit>, C++20) is the smallest power of two >= needed,
-    // replacing a shift-until-big-enough loop. Powers of two are not
-    // incidental here: probing masks with capacity_ - 1, so a capacity
-    // that is not a power of two would silently corrupt the index.
+    // Smallest power of two holding n entries (probing masks with capacity - 1).
     static std::size_t capacity_for(std::size_t n) {
         std::size_t needed = static_cast<std::size_t>(static_cast<double>(n) / kMaxLoadFactor) + 1;
         return std::bit_ceil(needed);
@@ -116,29 +92,23 @@ private:
     }
 
     void rehash(std::size_t new_capacity) {
-        // find()/insert() index with `& mask_`, which is only a valid modulo
-        // when the capacity is a power of two. Every caller happens to pass
-        // one today; assert it rather than trust that it stays true.
         assert(std::has_single_bit(new_capacity) && "FlatHashMap capacity must be a power of two");
-        // Grow-only: a capacity too small for the current entries is a caller
-        // bug. Catch it in debug; in release, clamp up to the floor.
+        // Too small is a caller bug: assert in debug, clamp in release.
         assert(new_capacity >= capacity_for(size_) && "FlatHashMap never shrinks below what its entries need");
         new_capacity = std::max(new_capacity, capacity_for(size_));
-        // Allocate before touching any member so bad_alloc leaves the map intact.
+        // Allocate first: bad_alloc leaves the map intact.
         std::vector<Slot> old(new_capacity, Slot{});
         std::swap(slots_, old);
         capacity_ = new_capacity;
         mask_ = capacity_ - 1;
         size_ = 0;
-        // place(), not insert(): no load check means no nested rehash, so
-        // nothing past the allocation above can throw.
+        // place(), not insert(): no nested rehash, nothing throws from here.
         for (Slot& s : old) {
             if (s.occupied) place(s.key, s.value);
         }
     }
 
-    // Probes for the first free slot and stores key->value. No load-factor
-    // check; callers guarantee there is room.
+    // Stores in the first free slot; caller guarantees room.
     void place(std::uint64_t key, std::uint32_t value) noexcept {
         std::size_t idx = mix(key) & mask_;
         for (;;) {

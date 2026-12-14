@@ -14,8 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Release + Debug on both compilers, warnings as errors. Debug also turns on
-  # libstdc++ bounds/precondition checks and keeps the engine's assert()s live.
+  # Release + Debug, both compilers, -Werror. Debug adds libstdc++ checks and asserts.
   build-test:
     name: ${{ matrix.compiler.name }} ${{ matrix.build_type }}
     runs-on: ubuntu-24.04
@@ -56,8 +55,7 @@ jobs:
           echo "$actual"
           [ "$actual" = "$expected" ]
 
-  # ASan, UBSan and TSan, one build each, all on clang. Tests and a short
-  # benchmark run (randomised order flow) both run instrumented.
+  # Clang ASan/UBSan/TSan: tests and a short bench run instrumented.
   sanitizers:
     name: ${{ matrix.sanitizer }} sanitizer
     runs-on: ubuntu-24.04
@@ -74,8 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Runner kernels use 32-bit mmap ASLR entropy, which sanitizer runtimes
-      # (TSan in particular) cannot map around: "unexpected memory mapping".
+      # 32-bit mmap ASLR entropy breaks TSan ("unexpected memory mapping").
       - name: Lower ASLR entropy for sanitizer runtimes
         run: sudo sysctl -w vm.mmap_rnd_bits=28
 
@@ -95,7 +92,7 @@ jobs:
       - name: Benchmark smoke run
         run: ./build/engine_bench 200000 20 20000 42
 
-  # The documented library-only build: no GoogleTest download, no bench.
+  # Library-only build: no GoogleTest, no bench.
   library-only:
     name: ${{ matrix.compiler.name }} library-only
     runs-on: ubuntu-24.04

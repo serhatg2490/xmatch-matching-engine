@@ -6,23 +6,10 @@
 
 namespace xmatch::detail {
 
-// Fixed-size occupancy bitmap over price-level indices, with word-skipping
-// search for the nearest set bit. Used to relocate "best bid/ask" when the
-// cached best level empties out, instead of scanning the level array one
-// price at a time. Cost is O(1 + d/64) words, d = tick distance to the next
-// occupied level: one word in a typical dense book, O(levels/64) worst case.
-// This is not an amortized bound -- repeatedly emptying a best level that
-// sits far from the next one pays the full scan every time.
-//
-// The scans below use std::countl_zero / std::countr_zero (<bit>, C++20)
-// rather than __builtin_clzll / __builtin_ctzll, so nothing here depends on
-// a GCC/Clang extension. Note that the two are not interchangeable at zero:
-// the builtins are undefined on a zero word, while the std functions are
-// defined and return 64. Both loops therefore keep the `if (w)` guard
-// *before* the call -- GCC proves w != 0 from it and emits the same bare
-// bsr/bsf it emitted for the builtins (verified on GCC 13, -O3). Drop the
-// guard and the compiler has to add a zero test, putting a branch back into
-// best-price relocation.
+// Level occupancy bitmap; relocates the best price with a word-skipping scan.
+// O(1 + d/64), d = ticks to the next occupied level (not amortized).
+// Keep the `if (w)` guard before countl/countr_zero: it lets the compiler
+// emit a bare bsr/tzcnt with no zero test.
 class LevelBitset {
 public:
     void resize(std::size_t n_bits) {

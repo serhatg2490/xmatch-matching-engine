@@ -24,9 +24,8 @@ endif()
 
 option(ENGINE_WERROR "Treat warnings in xmatch's own targets as errors" OFF)
 
-# Instrument every target (core, .so, tests, GoogleTest, bench). Set before
-# FetchContent so GoogleTest is built with the same runtime. Any UB report is
-# fatal so CI fails instead of only printing.
+# Instruments every target, GoogleTest included (set before FetchContent).
+# UB reports are fatal.
 set(ENGINE_SANITIZER "" CACHE STRING "Sanitizer build: address, undefined or thread")
 set_property(CACHE ENGINE_SANITIZER PROPERTY STRINGS "" address undefined thread)
 if(ENGINE_SANITIZER)
@@ -39,16 +38,13 @@ if(ENGINE_SANITIZER)
   endif()
   add_compile_options(${_san_flags} -g -O1)
   add_link_options(${_san_flags})
-  # List tests at ctest time, not as a post-build step: a sanitizer runtime
-  # failure must surface as a test failure, not a build failure.
+  # Discover at ctest time so sanitizer failures are test failures.
   set(CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE PRE_TEST)
 endif()
 
 # ---------------------------------------------------------------------------
-# Internal engine core: everything except the C ABI entry points. Compiled
-# once (PIC, hidden visibility) and linked into both the shared library and
-# the internal unit tests. engine_api.cpp stays out so no test binary can
-# carry its own xmatch_create and shadow the one in the .so.
+# Engine core: all sources but engine_api.cpp (so no test binary can shadow
+# the .so's xmatch_create). Linked into the .so and the internal tests.
 # ---------------------------------------------------------------------------
 add_library(matching_engine_core STATIC
   src/tick_table.cpp
@@ -84,25 +80,18 @@ target_include_directories(matching_engine
 set_target_properties(matching_engine PROPERTIES
   OUTPUT_NAME "matching_engine"
   VERSION 1.0.0
-  # Export only the XMATCH_EXPORT-marked C entry points; everything in
-  # xmatch::detail stays internal to the .so.
+  # Export only the XMATCH_EXPORT C entry points.
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON
   # Relink when the export map changes.
   LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/matching_engine.map
 )
-# Hidden visibility does not cover libstdc++ template instantiations that an
-# unoptimised build emits out of line; the version script makes the export
-# list exact regardless of compiler or optimisation level.
+# Version script: exact exports even for out-of-line libstdc++ instantiations.
 target_link_options(matching_engine PRIVATE
   "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/matching_engine.map")
 
-# No exceptions/RTTI concerns: we keep exceptions enabled (STL may use them
-# internally) but the engine itself never lets one cross the C ABI boundary
-# (see engine_api.cpp). We intentionally do NOT build with -fno-exceptions
-# because STL containers we rely on (std::vector, std::deque) use them
-# internally for allocation failures; catching at the ABI boundary is safer
-# than aborting the process on OOM.
+# Exceptions stay enabled: configure() maps bad_alloc to kOutOfMemory instead
+# of aborting. None crosses the C ABI.
 
 # ---------------------------------------------------------------------------
 # Tests (GoogleTest via FetchContent)
@@ -124,8 +113,7 @@ if(ENGINE_BUILD_TESTS)
   enable_testing()
   include(GoogleTest)
 
-  # Public-API tests: link only the shipped .so, so they exercise exactly
-  # what a host program loads.
+  # Public-API tests: link only the .so.
   add_executable(engine_api_tests
     tests/test_session_scenario.cpp
     tests/test_validation.cpp
@@ -138,8 +126,7 @@ if(ENGINE_BUILD_TESTS)
   target_link_libraries(engine_api_tests PRIVATE matching_engine gtest_main)
   gtest_discover_tests(engine_api_tests)
 
-  # detail:: building-block tests: the .so hides these symbols, so link
-  # the internal core directly.
+  # detail:: tests: link the core (the .so hides these symbols).
   add_executable(engine_internal_tests
     tests/test_internal_structures.cpp
   )
@@ -159,8 +146,7 @@ if(ENGINE_BUILD_BENCH)
   target_compile_options(engine_bench PRIVATE -O3)
 endif()
 
-# -Werror on xmatch's own targets only; third-party code (GoogleTest) keeps
-# warnings as warnings.
+# -Werror on xmatch's own targets only, not GoogleTest.
 if(ENGINE_WERROR)
   foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench)
     if(TARGET ${t})

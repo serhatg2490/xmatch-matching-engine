@@ -33,8 +33,7 @@ TEST_F(ValidationTest, DuplicateOrderIdRejected) {
 }
 
 TEST_F(ValidationTest, DuplicateIdStillRejectedAfterFirstAttemptWasItselfRejected) {
-    // id=1 is consumed by the uniqueness check even though it goes on to
-    // fail a later validation step (out-of-band price).
+    // id 1 is consumed even though a later check (band) rejected it.
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(28), 10));
     ASSERT_EQ(listener.events.back(), Rejected(1, RejectReason::kPriceOutOfBand));
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
@@ -55,14 +54,14 @@ TEST_F(ValidationTest, MarketDayRejected) {
 }
 
 TEST_F(ValidationTest, InvalidTickRejected) {
-    // 25.11 is not a multiple of the 0.02 tick that applies at [20,50).
+    // 25.11: off the 0.02 tick.
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25, 1100), 10));
     ASSERT_EQ(listener.events.size(), 1u);
     EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidPriceTick));
 }
 
 TEST_F(ValidationTest, PriceOutOfBandRejected) {
-    // band is [22.50, 27.50]; 27.52 is tick-aligned (0.02) but outside.
+    // Band [22.50, 27.50]; 27.52 on-tick but outside.
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(27, 5200), 10));
     ASSERT_EQ(listener.events.size(), 1u);
     EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kPriceOutOfBand));
@@ -77,15 +76,14 @@ TEST_F(ValidationTest, BandLimitsAreInclusive) {
 }
 
 TEST_F(ValidationTest, TickCheckedBeforeBand) {
-    // 27.51 is both mis-aligned (0.02 tick) AND out of band; tick must win.
+    // 27.51: off-tick and out of band; tick wins.
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(27, 5100), 10));
     ASSERT_EQ(listener.events.size(), 1u);
     EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidPriceTick));
 }
 
 TEST_F(ValidationTest, MarketOrderSkipsTickAndBandChecks) {
-    // No liquidity present, so it just cancels for lack of a counterparty --
-    // never for tick/band, since market orders ignore price entirely.
+    // Market orders skip tick/band: canceled for no liquidity.
     engine->submit(MakeMarket(1, 1, Side::kBuy, TimeInForce::kIoc, 10));
     ASSERT_EQ(listener.events.size(), 2u);
     EXPECT_EQ(listener.events[0], Accepted(1));
@@ -93,8 +91,7 @@ TEST_F(ValidationTest, MarketOrderSkipsTickAndBandChecks) {
 }
 
 TEST_F(ValidationTest, ValidationOrderInstrumentBeforeDuplicateId) {
-    // Same order_id, but the first attempt targets an unknown instrument --
-    // it must NOT consume the id (instrument is checked first).
+    // Unknown instrument is checked first: id not consumed.
     engine->submit(MakeLimit(1, 999, Side::kBuy, TimeInForce::kDay, Px(25), 10));
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25), 10));
     ASSERT_EQ(listener.events.size(), 2u);
@@ -123,7 +120,7 @@ TEST(CapacityTest, CapacityExceededRejectsAndDoesNotConsumeId) {
     EXPECT_EQ(listener.events[4], Rejected(1, RejectReason::kDuplicateOrderId));
     EXPECT_EQ(listener.events[5], Rejected(4, RejectReason::kUnknownInstrument));
 
-    // The book is untouched by the rejected submissions.
+    // Book untouched.
     EXPECT_EQ(engine->top_of_book(1).bid_quantity, 10u);
 }
 

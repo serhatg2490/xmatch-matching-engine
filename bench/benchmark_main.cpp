@@ -1,13 +1,6 @@
-// Standalone chrono-based benchmark driver. It models a continuous trading
-// session across 100+ instruments with a deterministic, seeded operation mix
-// (roughly 55% new limit orders, 25% cancels, 10% replaces and 10% aggressive
-// IOC/FOK/market flow), runs single-threaded, discards a warm-up phase, and
-// times every submit/cancel/replace call individually.
-//
-// A hand-rolled driver was preferred over Google Benchmark so that this file
-// has zero build/network dependencies and doubles as a standalone
-// reproduction tool -- see BENCHMARK.md for measured numbers and
-// discussion, and README.md for how to run it.
+// Dependency-free benchmark: seeded mix over 100+ instruments (~55% new
+// limit, 25% cancel, 10% replace, 10% IOC/FOK/market), warm-up discarded,
+// every call timed. Results: BENCHMARK.md.
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -104,9 +97,7 @@ int main(int argc, char** argv) {
         configs.push_back(InstrumentConfig{static_cast<InstrumentId>(i + 1), ref, 1000u});
     }
     
-    // Every op records at most one order id, so warmup + timed ops is enough
-    // capacity for the whole run: the engine never rejects with
-    // kCapacityExceeded here, and nothing beyond that is reserved.
+    // At most one id per op: warmup + timed ops never hits kCapacityExceeded.
     const std::uint64_t max_orders = args.warmup_ops + args.num_ops;
     if (max_orders == 0 || max_orders > kMaxOrderCapacity) {
         std::fprintf(stderr, "warmup_ops + num_ops must be in [1, %u]\n", kMaxOrderCapacity);
@@ -133,24 +124,14 @@ int main(int argc, char** argv) {
     std::uniform_int_distribution<int> qty_pick(1, 500);
     std::uniform_int_distribution<int> submarket_pick(0, 3);
 
-    // reserve() only reserves address space; on Linux that's backed by
-    // lazily-committed (demand-zero) pages, so the *first* write to each
-    // element would otherwise page-fault during the timed loop and show up
-    // as driver noise in the tail latencies. resize()+clear() forces every
-    // page to be touched (and physically resident) up front, and clear()
-    // keeps the reserved capacity, so later push_back() calls just reuse
-    // already-faulted-in memory.
+    // resize()+clear() pre-faults the pages so first-touch faults stay out
+    // of the timed loop.
     std::vector<OrderId> open_ids;
     open_ids.resize(args.num_ops + args.warmup_ops);
     open_ids.clear();
     OrderId next_id = 1;
 
-    // Passive quotes sit close to the reference, offset to the correct side
-    // of it (bids below, asks above) so most Day limit orders rest instead
-    // of crossing -- approximating a real two-sided book with a stable
-    // spread. New/cancel/replace therefore make up the book-building
-    // majority, and the dedicated 10% bucket is the flow that actually
-    // trades.
+    // Passive quotes: bids below, asks above the reference, so they rest.
     auto gen_passive_price = [&](std::size_t inst_idx, Side side) -> Price {
         Price ref = configs[inst_idx].reference_price;
         Price delta = static_cast<Price>(passive_offset_pick(rng)) * inst_tick[inst_idx];
@@ -158,8 +139,7 @@ int main(int argc, char** argv) {
         if (p <= 0) p = inst_tick[inst_idx];
         return p;
     };
-    // Aggressive quotes are pushed well past the reference on the crossing
-    // side, so they reliably walk through the passive quotes generated above.
+    // Aggressive quotes: well past the reference, so they cross.
     auto gen_aggressive_price = [&](std::size_t inst_idx, Side side) -> Price {
         Price ref = configs[inst_idx].reference_price;
         Price delta = static_cast<Price>(aggressive_offset_pick(rng)) * inst_tick[inst_idx];
@@ -172,11 +152,9 @@ int main(int argc, char** argv) {
     latencies_ns.resize(args.num_ops); // pre-fault; see open_ids comment above
     latencies_ns.clear();
 
-    // Runs exactly one op. If `timed`, times only the submit/cancel/replace
-    // call itself and appends the sample; all random-parameter generation
-    // and bookkeeping happens outside the timed window.
-    // Calls that returned anything but kOk; checked outside the timed window.
+    // Non-kOk calls; checked after the run.
     std::uint64_t failed_calls = 0;
+    // One op; if `timed`, only the engine call is timed.
     auto run_one = [&](bool timed) {
         int r = op_pct(rng);
         if (r >= 55 && open_ids.empty()) r = 0; // no cancel/replace targets yet; fall back to a new order
@@ -219,10 +197,7 @@ int main(int argc, char** argv) {
             ReplaceOrder req{};
             req.order_id = open_ids[idx];
             req.new_order_id = next_id++;
-            // We don't track the original order's side here (would need a
-            // side-table keyed by id); reuse a freshly-picked side for the
-            // passive-price bias, which is still representative since the
-            // engine itself doesn't let replace() change side.
+            // Side isn't tracked per id; a random side only biases the price.
             req.new_price = gen_passive_price(inst_idx, side_pick(rng) ? Side::kSell : Side::kBuy);
             req.new_quantity = static_cast<Quantity>(qty_pick(rng));
 
@@ -268,7 +243,7 @@ int main(int argc, char** argv) {
             if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
                 (std::chrono::steady_clock::now() - t0).count()));
             if (status != ApiCallStatus::kOk) ++failed_calls;
-            // IOC/FOK never rest, so no open_ids bookkeeping needed here.
+            // IOC/FOK never rest: no open_ids update.
         }
     };
 
@@ -305,8 +280,7 @@ int main(int argc, char** argv) {
 
     xmatch_destroy(engine);
     if (failed_calls != 0) {
-        // The engine is configured and nothing calls back in, so every call
-        // must have been processed; anything else means the numbers are off.
+        // Any non-kOk call invalidates the numbers.
         std::fprintf(stderr, "%llu calls did not return ApiCallStatus::kOk\n",
                      static_cast<unsigned long long>(failed_calls));
         return 1;

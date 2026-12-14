@@ -20,9 +20,7 @@ protected:
 };
 
 TEST_F(MatchingTest, PriceThenTimePriorityAcrossLevels) {
-    // Two price levels on the bid; a marketable sell should take the
-    // better price (25.12) before the worse one (25.10), and within a
-    // level, earlier orders match first.
+    // Better price (25.12) first; within a level, earlier first.
     engine->submit(MakeLimit(1, 1, Side::kBuy, TimeInForce::kDay, Px(25, 1000), 10)); // worse price, first
     engine->submit(MakeLimit(2, 1, Side::kBuy, TimeInForce::kDay, Px(25, 1200), 10)); // better price
     engine->submit(MakeLimit(3, 1, Side::kBuy, TimeInForce::kDay, Px(25, 1200), 5));  // same as #2, later
@@ -41,15 +39,13 @@ TEST_F(MatchingTest, PriceThenTimePriorityAcrossLevels) {
 }
 
 TEST_F(MatchingTest, LevelTotalAboveUint32MaxIsExact) {
-    // Two 3e9 sells at one price: 6e9 total, which a uint32 level total
-    // used to wrap to 1,705,032,704.
+    // 2 x 3e9 at one level: 6e9 overflows uint32.
     constexpr Quantity kBig = 3'000'000'000u;
     engine->submit(MakeLimit(1, 1, Side::kSell, TimeInForce::kDay, Px(25), kBig));
     engine->submit(MakeLimit(2, 1, Side::kSell, TimeInForce::kDay, Px(25), kBig));
     EXPECT_EQ(engine->top_of_book(1).ask_quantity, AggregateQuantity{6'000'000'000});
 
-    // FOK for 4e9 fits in the level's real 6e9; the wrapped total would
-    // have canceled it as kFokUnfillable.
+    // FOK 4e9 fits in 6e9.
     listener.events.clear();
     engine->submit(MakeLimit(3, 1, Side::kBuy, TimeInForce::kFok, Px(25), 4'000'000'000u));
     std::vector<RecordedEvent> expected = {
@@ -63,8 +59,7 @@ TEST_F(MatchingTest, LevelTotalAboveUint32MaxIsExact) {
 }
 
 TEST_F(MatchingTest, FokSumAcrossLevelsAboveUint32MaxIsExact) {
-    // 3e9 at each of two prices: each level total fits in uint32, but the
-    // FOK pre-check's running sum (6e9) does not.
+    // 3e9 on each of two levels: the FOK running sum (6e9) overflows uint32.
     constexpr Quantity kBig = 3'000'000'000u;
     engine->submit(MakeLimit(1, 1, Side::kSell, TimeInForce::kDay, Px(25), kBig));
     engine->submit(MakeLimit(2, 1, Side::kSell, TimeInForce::kDay, Px(25, 200), kBig));
@@ -192,8 +187,7 @@ TEST_F(MatchingTest, MarketFokFillsWhenSufficientLiquidity) {
 }
 
 TEST_F(MatchingTest, TradePriceIsAlwaysTheRestingOrdersPrice) {
-    // Resting sell at 25.10; aggressive buy limit at 25.16 (willing to pay
-    // more) must still trade at the resting price, 25.10.
+    // Buy at 25.16 trades at the resting price, 25.10.
     engine->submit(MakeLimit(1, 1, Side::kSell, TimeInForce::kDay, Px(25, 1000), 10));
     listener.events.clear();
     engine->submit(MakeLimit(2, 1, Side::kBuy, TimeInForce::kIoc, Px(25, 1600), 10));

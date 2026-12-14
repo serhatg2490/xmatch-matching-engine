@@ -21,8 +21,7 @@ void xmatch_destroy(xmatch::IMatchingEngine* engine) {
     try {
         delete engine;
     } catch (...) {
-        // destructors here are noexcept in practice; guard anyway per the
-        // "never throw across the ABI" contract.
+        // Never throw across the ABI.
     }
 }
 

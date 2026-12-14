@@ -9,32 +9,23 @@
 
 namespace xmatch::detail {
 
-// IMatchingEngine implementation. See DESIGN.md for the data-structure
-// rationale (array/bitmap order book bounded by the price band, chunked
-// order pool, open-addressing id index -- all sized for max_orders in
-// configure() so the hot path never allocates).
+// IMatchingEngine implementation; see DESIGN.md.
 class Engine final : public IMatchingEngine {
 public:
     explicit Engine(IEventListener* listener);
 
-    // configure() is the only method that allocates; it catches everything
-    // internally and reports it as a ConfigureResult. The order-entry methods
-    // below are noexcept by construction: nothing they call can throw, so an
-    // exception there would be a bug and terminates rather than leaving a
-    // half-applied book behind.
+    // The only allocating method; maps every exception to a ConfigureResult.
     ConfigureResult configure(const InstrumentConfig* instruments, std::size_t count,
                               std::uint32_t max_orders) noexcept override;
-    // Each checks for re-entry and configuration, then holds a DispatchGuard
-    // while it runs the private do_* body, which is where all events fire.
+    // Nothing below throws. Each checks entry_status(), then runs do_* under
+    // a DispatchGuard.
     ApiCallStatus submit(const NewOrder& order) noexcept override;
     ApiCallStatus cancel(const CancelOrder& request) noexcept override;
     ApiCallStatus replace(const ReplaceOrder& request) noexcept override;
     TopOfBook top_of_book(InstrumentId instrument_id) const noexcept override;
 
 private:
-    // Marks the engine as dispatching for the lifetime of one order-entry
-    // call, so a listener that calls back in gets kReentrantCall instead of
-    // mutating the book under the outer call's feet.
+    // Sets dispatching_ for one call, so re-entry gets kReentrantCall.
     class DispatchGuard {
     public:
         explicit DispatchGuard(bool& flag) noexcept : flag_(flag) { flag_ = true; }
@@ -45,7 +36,7 @@ private:
         bool& flag_;
     };
 
-    // The status shared by all three order-entry calls; kOk means go ahead.
+    // kReentrantCall / kNotConfigured / kOk.
     ApiCallStatus entry_status() const noexcept;
 
     void do_submit(const NewOrder& order) noexcept;
@@ -57,15 +48,13 @@ private:
 
     static bool crosses(Side aggressor_side, Price limit_price, Price resting_price) noexcept;
 
-    // Matches pool_[aggressor_slot] against `book` in price-time priority,
-    // emitting on_trade events and mutating both sides' state as it goes.
-    // Leaves the remaining (unfilled) quantity in pool_[aggressor_slot].open_qty.
+    // Matches the aggressor against `book`, emitting on_trade; the unfilled
+    // rest stays in its open_qty.
     void run_matching(OrderBook& book, InstrumentId instrument_id,
                        std::uint32_t aggressor_slot, Side side,
                        Price limit_price, bool is_market) noexcept;
 
-    // Non-mutating FOK feasibility check: can `needed` lots fully cross
-    // the book at/through `limit_price` (or unconditionally, for market)?
+    // FOK pre-check (read-only): can `needed` fill at limit_price or better?
     bool can_fully_fill(const OrderBook& book, Side side, bool is_market,
                          Price limit_price, Quantity needed) const noexcept;
 
@@ -75,8 +64,8 @@ private:
     OrderPool pool_;
     std::vector<OrderBook> books_;
     TradeId next_trade_id_ = 1;
-    bool configured_ = false; // configure() is one-shot; see its definition
-    bool dispatching_ = false; // inside submit()/cancel()/replace(); see DispatchGuard
+    bool configured_ = false;  // set by the first successful configure()
+    bool dispatching_ = false; // inside an order-entry call
 };
 
 } // namespace xmatch::detail

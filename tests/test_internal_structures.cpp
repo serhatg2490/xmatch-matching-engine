@@ -1,8 +1,4 @@
-// Focused unit tests for the low-level building blocks, independent of the
-// IMatchingEngine surface: the tick table, the price ladder (band -> array
-// index mapping), the level bitset (best-price relocation), the flat hash
-// map (order id index), the chunked order pool, and the order book's
-// closed-record state.
+// Unit tests for the detail:: building blocks.
 #include <gtest/gtest.h>
 
 #include <stdexcept>
@@ -73,8 +69,7 @@ TEST(PriceLadderTest, OutOfBandAndMisalignedReturnNegativeOne) {
 }
 
 TEST(PriceLadderTest, BandSpanningTwoTickRegimes) {
-    // Reference just below the 20 TRY breakpoint with a wide band forces
-    // the ladder to straddle the 0.01 / 0.02 regimes.
+    // Band straddles the 20.00 breakpoint (0.01 / 0.02).
     PriceLadder ladder;
     Price lo = ceil_to_tick(180000);  // 18.00
     Price hi = floor_to_tick(220000); // 22.00
@@ -98,9 +93,7 @@ TEST(PriceLadderTest, BandSpanningTwoTickRegimes) {
 }
 
 TEST(PriceLadderTest, SizeMatchesLadderLevelCount) {
-    // configure() validates price_level_count(); the book allocates
-    // PriceLadder::size(). They must agree for every band shape.
-    // 5.00, 19.90, 20.00, 49.80, 99.95, 100.00, 450.00: next to each regime edge.
+    // price_level_count() must equal PriceLadder::size(), near every bracket edge.
     const Price refs[] = {50000, 199000, 200000, 498000, 999500, 1000000, 4500000};
     const std::uint32_t bands[] = {0, 1, 500, 1000, 5000, kMaxBandBps};
     for (Price ref : refs) {
@@ -109,7 +102,7 @@ TEST(PriceLadderTest, SizeMatchesLadderLevelCount) {
             PriceLadder ladder;
             ladder.build(band.lo, band.hi);
             EXPECT_EQ(ladder.size(), price_level_count(band.lo, band.hi)) << ref << " " << bps;
-            // The highest index maps back to the top of the band.
+            // Last index maps to band top.
             ASSERT_GT(ladder.size(), 0u);
             EXPECT_EQ(ladder.index_to_price(ladder.size() - 1), band.hi) << ref << " " << bps;
         }
@@ -117,8 +110,7 @@ TEST(PriceLadderTest, SizeMatchesLadderLevelCount) {
 }
 
 TEST(PriceLadderTest, BuildAcceptsBandJustBelowLevelCap) {
-    // Tick 0.10 throughout: (hi - lo) / 1000 + 1 == kMaxPriceLevels - 1.
-    // PriceLadder holds only its segments, so this allocates almost nothing.
+    // Tick 0.10: kMaxPriceLevels - 1 levels; ladder stores only segments.
     const BandLimits band = band_limits(16777214000, 5000);
     ASSERT_EQ(price_level_count(band.lo, band.hi), kMaxPriceLevels - 1u);
     PriceLadder ladder;
@@ -134,11 +126,11 @@ TEST(PriceLadderTest, BuildRejectsBandOverLevelCap) {
     PriceLadder ladder;
     EXPECT_THROW(ladder.build(over.lo, over.hi), std::length_error);
 
-    // The band whose level count used to wrap uint32 (to 4500 levels).
+    // Count once wrapped uint32.
     const BandLimits wrapping = band_limits(2147484148000, 10000);
     EXPECT_THROW(ladder.build(wrapping.lo, wrapping.hi), std::length_error);
 
-    // Strong guarantee: a failed build leaves the ladder as it was.
+    // Strong guarantee.
     ladder.build(225000, 275000);
     EXPECT_THROW(ladder.build(over.lo, over.hi), std::length_error);
     EXPECT_EQ(ladder.size(), 251u);
@@ -243,7 +235,7 @@ TEST(FlatHashMapTest, FailedReserveLeavesMapUnchanged) {
     for (std::uint64_t i = 0; i < 1000; ++i) map.insert(i, static_cast<std::uint32_t>(i));
     std::uint32_t* v = map.find(500);
 
-    // 2^61 slots exceeds vector::max_size(), so this throws (length_error or bad_alloc).
+    // 2^61 > vector::max_size(): throws.
     EXPECT_THROW(map.reserve(std::size_t{1} << 60), std::exception);
 
     EXPECT_EQ(map.find(500), v) << "a failed reserve must leave the slot array in place";
@@ -284,8 +276,6 @@ TEST(FlatHashMapTest, InsertNoGrowNeverRehashes) {
 // OrderPool
 // --------------------------------------------------------------------- //
 
-// A real slot index is always < capacity <= kMaxOrderCapacity, so it can never
-// be mistaken for the "no order" link sentinel.
 static_assert(kMaxOrderCapacity < kInvalidSlot);
 
 TEST(OrderPoolTest, DefaultPoolHasNoCapacity) {
@@ -326,7 +316,7 @@ TEST(OrderPoolTest, TryAllocateReturnsInvalidSlotWhenFull) {
 }
 
 TEST(OrderPoolTest, SpansSeveralChunksWithAPartialLastChunk) {
-    // kChunkSize + 10 slots: one full chunk plus a 10-slot remainder chunk.
+    // One full chunk + 10-slot remainder.
     constexpr std::uint32_t kCapacity = static_cast<std::uint32_t>(OrderPool::kChunkSize) + 10;
     OrderPool pool(kCapacity);
     std::uint32_t first = pool.try_allocate();
@@ -363,9 +353,7 @@ const Level& level(const OrderBook& book, Price price) {
     return book.level_at(Side::kBuy, static_cast<std::uint32_t>(book.price_to_index(price)));
 }
 
-// Does to a resting order exactly what the matching loop does on a full
-// fill before it calls remove_resting(): the order's open quantity and
-// the level's aggregate drop together.
+// Full fill as the matching loop does it, before remove_resting().
 void fill_fully(OrderBook& book, OrderPool& pool, std::uint32_t slot) {
     OrderRecord& rec = pool[slot];
     book.level_at(rec.side, rec.level_index).total_qty -= rec.open_qty;
@@ -391,12 +379,12 @@ TEST(OrderBookTest, RemoveRestingLeavesRecordClosed) {
     std::uint32_t a = rest(book, pool, kRef, 100);
     std::uint32_t b = rest(book, pool, kRef, 50);
 
-    // Cancel path: removed with its live quantity still open.
+    // Cancel: removed with open quantity.
     book.remove_resting(pool, a);
     expect_closed(pool[a], kRef);
     EXPECT_EQ(level(book, kRef).total_qty, 50u);
 
-    // Full-fill path: open quantity is already 0 when it is removed.
+    // Full fill: removed with open_qty 0.
     fill_fully(book, pool, b);
     book.remove_resting(pool, b);
     expect_closed(pool[b], kRef);
@@ -412,9 +400,7 @@ TEST(OrderBookTest, ReplaceInPlaceLeavesOldRecordClosed) {
     OrderPool pool(4);
     std::uint32_t old_slot = rest(book, pool, kRef, 100);
 
-    // Same-price size reduction 100 -> 60, which keeps queue priority.
-    // replace_in_place() requires the new slot to arrive carrying the
-    // quantity it will rest with, as do_replace() sets it.
+    // Same-price reduction 100 -> 60; new slot carries its qty (as do_replace sets).
     std::uint32_t new_slot = pool.try_allocate();
     pool[new_slot].open_qty = 60;
     book.replace_in_place(pool, old_slot, new_slot);

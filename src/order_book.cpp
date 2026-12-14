@@ -17,7 +17,7 @@ void OrderBook::configure(InstrumentId instrument_id, Price reference_price, std
     LevelBitset bid_bitmap;
     LevelBitset ask_bitmap;
 
-    // Same helper Engine::configure used to validate this band's level count.
+    // Same helper configure() validated with.
     const BandLimits band = band_limits(reference_price, band_bps);
     ladder.build(band.lo, band.hi);
 
@@ -75,7 +75,7 @@ void OrderBook::add_resting(OrderPool& pool, std::uint32_t slot, Side side, Pric
     lvl.tail = slot;
     lvl.total_qty += rec.open_qty;
 
-    // rec.prev is the old tail: invalid means the level was empty until now.
+    // No old tail: level was empty.
     LevelBitset& bitmap = (side == Side::kBuy) ? bid_bitmap_ : ask_bitmap_;
     if (rec.prev == kInvalidSlot) bitmap.set(idx);
 
@@ -94,17 +94,15 @@ void OrderBook::remove_resting(OrderPool& pool, std::uint32_t slot) noexcept {
     Level& lvl = level_at(side, idx);
     if (rec.prev != kInvalidSlot) pool[rec.prev].next = rec.next; else lvl.head = rec.next;
     if (rec.next != kInvalidSlot) pool[rec.next].prev = rec.prev; else lvl.tail = rec.prev;
-    lvl.total_qty -= rec.open_qty; // safe no-op if already fully filled (open_qty == 0)
+    lvl.total_qty -= rec.open_qty; // 0 after a full fill
 
-    // Closed record: no open quantity, no level, no links. Callers that
-    // report the canceled quantity must read open_qty before this call.
     rec.is_open = false;
     rec.open_qty = 0;
     rec.level_index = kInvalidSlot;
     rec.prev = kInvalidSlot;
     rec.next = kInvalidSlot;
 
-    if (lvl.head == kInvalidSlot) { // that was the level's last order
+    if (lvl.head == kInvalidSlot) { // level emptied
         LevelBitset& bitmap = (side == Side::kBuy) ? bid_bitmap_ : ask_bitmap_;
         bitmap.clear(idx);
         if (side == Side::kBuy && best_bid_idx_ == static_cast<std::int64_t>(idx)) {
@@ -133,8 +131,7 @@ void OrderBook::replace_in_place(OrderPool& pool, std::uint32_t old_slot, std::u
     if (old_rec.next != kInvalidSlot) pool[old_rec.next].prev = new_slot; else lvl.tail = new_slot;
 
     lvl.total_qty = lvl.total_qty - old_rec.open_qty + new_rec.open_qty;
-    // Bitmap and best index are unchanged: the level held
-    // exactly one occupant before and holds exactly one (the new slot) now.
+    // Level stays non-empty: bitmap and best index unchanged.
 
     old_rec.is_open = false;
     old_rec.open_qty = 0;

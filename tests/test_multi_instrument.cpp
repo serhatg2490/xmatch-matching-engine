@@ -31,7 +31,7 @@ TEST(MultiInstrumentTest, OrdersOnOneInstrumentDoNotAffectAnother) {
     EXPECT_EQ(tob2.bid_price, Px(60));
     EXPECT_EQ(tob2.bid_quantity, 20u);
 
-    // A marketable sell on instrument 2 must not touch instrument 1's book.
+    // Instrument 2 sell must not touch instrument 1.
     engine->submit(MakeLimit(3, 2, Side::kSell, TimeInForce::kIoc, Px(60), 20));
     EXPECT_EQ(engine->top_of_book(1).bid_quantity, 10u);
     EXPECT_EQ(engine->top_of_book(2).bid_quantity, 0u);
@@ -41,13 +41,13 @@ TEST(MultiInstrumentTest, DifferentTickRegimesGetDifferentBands) {
     RecordingListener listener;
     EngineHandle engine(&listener);
 
-    // Instrument 3: reference 120 TRY -> tick 0.10, band [108.00, 132.00].
+    // Ref 120.00 -> tick 0.10, band [108.00, 132.00].
     std::vector<InstrumentConfig> cfgs = {
         InstrumentConfig{.instrument_id = 3, .reference_price = Px(120), .band_bps = 1000},
     };
     ASSERT_EQ(engine->configure(cfgs.data(), cfgs.size(), kTestMaxOrders), ConfigureResult::kOk);
 
-    // 108.05 is not a multiple of 0.10 -> invalid tick.
+    // 108.05: off-tick.
     engine->submit(MakeLimit(1, 3, Side::kBuy, TimeInForce::kDay, Px(108, 500), 10));
     ASSERT_EQ(listener.events.size(), 1u);
     EXPECT_EQ(listener.events[0], Rejected(1, RejectReason::kInvalidPriceTick));
