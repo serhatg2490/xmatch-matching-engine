@@ -2,7 +2,9 @@
 
 A single-threaded, price/time-priority matching engine for a continuous
 cash-equity session. It ships as a shared library (`libmatching_engine.so`)
-behind a three-symbol C ABI, so a host can link it or `dlopen()` it.
+behind three `extern "C"` factory functions, so a host can link it or
+`dlopen()` it. The host must be C++, built with GCC or Clang on Linux; there
+is no plain C API.
 
 `submit`/`cancel`/`replace` do no heap allocation, syscalls, logging or
 exception handling. On a laptop-class x86-64 core they run at a ~234 ns

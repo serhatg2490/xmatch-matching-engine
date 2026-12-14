@@ -9,8 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 
 `xmatch` — a single-threaded, price/time-priority matching engine for a continuous
-cash-equity session, shipped as `libmatching_engine.so` behind a three-symbol C ABI
-(`xmatch_api_version`, `xmatch_create`, `xmatch_destroy`). C++23, Linux x86-64,
+cash-equity session, shipped as `libmatching_engine.so` behind three `extern "C"` factory functions
+(`xmatch_api_version`, `xmatch_create`, `xmatch_destroy`). Host must be C++ (GCC/Clang); no plain C API. C++23, Linux x86-64,
 standard library only; GoogleTest is built only for the test target.
 
 `README.md` is the usage/feature overview 
