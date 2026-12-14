@@ -253,6 +253,7 @@ void Engine::do_submit(const NewOrder& order) noexcept {
     }
 
     rec.side = order.side;
+    rec.price = price; // kept even if the order never rests
     rec.open_qty = order.quantity;
     rec.filled_qty = 0;
     listener_->on_accepted(order.order_id);
@@ -375,6 +376,11 @@ void Engine::do_replace(const ReplaceOrder& request) noexcept {
         book->replace_in_place(pool_, old_slot, new_slot);
         listener_->on_replaced(request.order_id, request.new_order_id, request.new_price, new_open);
     }
+}
+
+const OrderRecord* Engine::find_record(OrderId id) const noexcept {
+    const std::uint32_t* slot = order_index_.find(id);
+    return slot ? &pool_[*slot] : nullptr;
 }
 
 TopOfBook Engine::top_of_book(InstrumentId instrument_id) const noexcept {

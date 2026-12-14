@@ -15,7 +15,8 @@ inline constexpr std::uint32_t kInvalidSlot = 0xFFFFFFFFu;
 // One order's state. Slots are never recycled (ids are unique), so replace()
 // takes a fresh slot for new_order_id.
 // Closed record: open_qty 0, level_index/prev/next kInvalidSlot; price, side,
-// instrument_id and filled_qty stay as history.
+// instrument_id and filled_qty stay as history (price 0 for market orders).
+// A record rejected after the capacity check holds only id and instrument_id.
 struct OrderRecord {
     OrderId id = 0;
     Price price = 0;

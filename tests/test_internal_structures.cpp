@@ -3,6 +3,7 @@
 
 #include <stdexcept>
 
+#include "engine/engine.hpp"
 #include "engine/flat_hash_map.hpp"
 #include "engine/level_bitset.hpp"
 #include "engine/order_book.hpp"
@@ -411,4 +412,90 @@ TEST(OrderBookTest, ReplaceInPlaceLeavesOldRecordClosed) {
     EXPECT_EQ(pool[new_slot].level_index, static_cast<std::uint32_t>(book.price_to_index(kRef)));
     EXPECT_EQ(level(book, kRef).head, new_slot);
     EXPECT_EQ(level(book, kRef).total_qty, 60u);
+}
+
+// --------------------------------------------------------------------- //
+// Engine: closed records keep price and side
+// --------------------------------------------------------------------- //
+
+namespace {
+
+class NullListener final : public IEventListener {
+public:
+    void on_accepted(OrderId) noexcept override {}
+    void on_rejected(OrderId, RejectReason) noexcept override {}
+    void on_trade(TradeId, InstrumentId, Price, Quantity, OrderId, OrderId, Side) noexcept override {}
+    void on_canceled(OrderId, Quantity, CancelReason) noexcept override {}
+    void on_replaced(OrderId, OrderId, Price, Quantity) noexcept override {}
+};
+
+constexpr InstrumentId kInst = 1;
+constexpr Price kTick = 200; // 0.02 at 25.00
+
+struct EngineFixture : ::testing::Test {
+    NullListener listener;
+    Engine engine{&listener};
+
+    void SetUp() override {
+        InstrumentConfig cfg{kInst, kRef, 1000};
+        ASSERT_EQ(engine.configure(&cfg, 1, 64), ConfigureResult::kOk);
+    }
+    void submit(OrderId id, Side side, OrderType type, TimeInForce tif, Price px, Quantity qty) {
+        ASSERT_EQ(engine.submit(NewOrder{id, kInst, side, type, tif, px, qty}), ApiCallStatus::kOk);
+    }
+    const OrderRecord& record(OrderId id) {
+        const OrderRecord* rec = engine.find_record(id);
+        EXPECT_NE(rec, nullptr);
+        return *rec;
+    }
+    void expect_closed_with(OrderId id, Side side, Price price) {
+        const OrderRecord& rec = record(id);
+        expect_closed(rec, price);
+        EXPECT_EQ(rec.side, side);
+        EXPECT_EQ(rec.instrument_id, kInst);
+    }
+};
+
+} // namespace
+
+TEST_F(EngineFixture, FullyFilledAggressorKeepsPriceAndSide) {
+    submit(1, Side::kBuy, OrderType::kLimit, TimeInForce::kDay, kRef, 100);
+    submit(2, Side::kSell, OrderType::kLimit, TimeInForce::kDay, kRef - kTick, 100);
+    expect_closed_with(2, Side::kSell, kRef - kTick);
+    expect_closed_with(1, Side::kBuy, kRef);
+    EXPECT_EQ(record(2).filled_qty, 100u);
+}
+
+TEST_F(EngineFixture, IocRemainderKeepsPriceAndSide) {
+    submit(1, Side::kSell, OrderType::kLimit, TimeInForce::kIoc, kRef + kTick, 100);
+    expect_closed_with(1, Side::kSell, kRef + kTick);
+}
+
+TEST_F(EngineFixture, FokPrecheckCancelKeepsPriceAndSide) {
+    submit(1, Side::kSell, OrderType::kLimit, TimeInForce::kDay, kRef, 50);
+    submit(2, Side::kBuy, OrderType::kLimit, TimeInForce::kFok, kRef, 100);
+    expect_closed_with(2, Side::kBuy, kRef);
+    EXPECT_EQ(record(2).filled_qty, 0u);
+}
+
+TEST_F(EngineFixture, MarketOrderClosesWithPriceZero) {
+    submit(1, Side::kSell, OrderType::kMarket, TimeInForce::kIoc, kRef, 100);
+    expect_closed_with(1, Side::kSell, 0);
+}
+
+TEST_F(EngineFixture, RepricedReplaceThatFillsKeepsNewPrice) {
+    submit(1, Side::kSell, OrderType::kLimit, TimeInForce::kDay, kRef, 100);
+    submit(2, Side::kBuy, OrderType::kLimit, TimeInForce::kDay, kRef - kTick, 100);
+    ASSERT_EQ(engine.replace(ReplaceOrder{2, 3, kRef, 100}), ApiCallStatus::kOk);
+    expect_closed_with(2, Side::kBuy, kRef - kTick);
+    expect_closed_with(3, Side::kBuy, kRef);
+}
+
+TEST_F(EngineFixture, RejectAfterCapacityCheckHoldsOnlyIds) {
+    submit(1, Side::kSell, OrderType::kLimit, TimeInForce::kDay, kRef + 1, 100); // off-tick
+    const OrderRecord& rec = record(1);
+    expect_closed(rec, 0);
+    EXPECT_EQ(rec.id, 1u);
+    EXPECT_EQ(rec.instrument_id, kInst);
+    EXPECT_EQ(rec.side, Side::kBuy) << "default, never written";
 }

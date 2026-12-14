@@ -24,6 +24,9 @@ public:
     ApiCallStatus replace(const ReplaceOrder& request) noexcept override;
     TopOfBook top_of_book(InstrumentId instrument_id) const noexcept override;
 
+    // Read-only record lookup for internal tests; nullptr if the id is unknown.
+    const OrderRecord* find_record(OrderId id) const noexcept;
+
 private:
     // Sets dispatching_ for one call, so re-entry gets kReentrantCall.
     class DispatchGuard {

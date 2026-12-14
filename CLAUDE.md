@@ -163,7 +163,7 @@ prose and the tests together.
 which `EXPECT`s `ApiCallStatus::kOk` on every call; use `engine.raw()` to assert another
 status. Re-entrant listener behaviour lives in `test_reentrancy.cpp`. Tests drive the engine through the public API only —
 except `test_internal_structures.cpp`, which unit-tests the `detail::` building blocks
-directly. The `.so` builds with hidden visibility plus the `src/matching_engine.map` version script (only the `XMATCH_EXPORT` C entry points
+directly and checks closed `OrderRecord` state through `detail::Engine::find_record()`. The `.so` builds with hidden visibility plus the `src/matching_engine.map` version script (only the `XMATCH_EXPORT` C entry points
 are exported), so the tests are split: `engine_api_tests` links only the `.so`, and
 `engine_internal_tests` links `matching_engine_core` — a static library of every source
 except `engine_api.cpp`, which the `.so` is also built from. Keep `engine_api.cpp` out of
