@@ -114,6 +114,17 @@ before touching any member, so a failure leaves the map intact.
 - `replace_in_place` splices the new slot into the old slot's exact list
   position, so a same-price size reduction never disturbs FIFO order.
 
+### Sizing
+
+- Orders: `48 · max_orders` (pool) + `16 · bit_ceil(max_orders / 0.7 + 1)`
+  (id index, 16 B slots), i.e. 71–94 B per order depending on rounding.
+- Instrument with `L` levels per side: `2 · (16 L + L / 8)` B (level arrays +
+  bitsets) ≈ 32 L; at `L = 2²⁴` ≈ 516 MB.
+- Total = orders + Σ instruments. No global cap: an allocation failure
+  returns `kOutOfMemory`.
+- Bench (10.5M orders, 120 instruments): pool 481 MB + index 256 MB of
+  ~899 MB RSS.
+
 ## Rejected alternatives
 
 - **`std::map<Price, Level>`**: O(log n) and pointer-chasing, when the band

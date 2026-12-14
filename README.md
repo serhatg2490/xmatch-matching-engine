@@ -100,6 +100,14 @@ ApiCallStatus status = engine->submit(NewOrder{.order_id = 1,
 xmatch_destroy(engine);
 ```
 
+### Memory
+
+`configure()` reserves all memory up front; it does not grow afterwards.
+
+- Orders: 71–94 B × `max_orders` (1M ≈ 78 MB).
+- Instruments: ~32 B per tick-aligned price in the band (≤ 2²⁴, so ≤ ~516 MB each).
+- If it does not fit, `configure()` returns `kOutOfMemory`; retry with smaller values.
+
 ## Tests
 
 ```sh
