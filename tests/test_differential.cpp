@@ -11,6 +11,7 @@
 #include <optional>
 #include <random>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -273,10 +274,21 @@ private:
         add_open(o.id, Location{inst, o.side, o.price});
     }
 
+    // Throws: a broken model invariant must fail the test, not hit UB.
+    [[noreturn]] static void model_bug(const char* what, OrderId id) {
+        throw std::logic_error(std::string("RefModel: ") + what + ", order " + std::to_string(id));
+    }
+
+    static std::deque<RefOrder>::iterator find_in(std::deque<RefOrder>& queue, OrderId id) {
+        auto it = std::find_if(queue.begin(), queue.end(), [&](const RefOrder& o) { return o.id == id; });
+        if (it == queue.end()) model_bug("open order missing from its level", id);
+        return it;
+    }
+
     RefOrder& locate(OrderId id) {
         const Location& loc = open_.at(id);
         auto& queue = books_.at(loc.instrument_id).levels[side_index(loc.side)].at(loc.price);
-        return *std::find_if(queue.begin(), queue.end(), [&](const RefOrder& o) { return o.id == id; });
+        return *find_in(queue, id);
     }
 
     // Removes an open order from its level and the open set.
@@ -284,8 +296,9 @@ private:
         const Location loc = open_.at(id);
         auto& side_levels = books_.at(loc.instrument_id).levels[side_index(loc.side)];
         auto level = side_levels.find(loc.price);
+        if (level == side_levels.end()) model_bug("open order's level missing", id);
         auto& queue = level->second;
-        auto it = std::find_if(queue.begin(), queue.end(), [&](const RefOrder& o) { return o.id == id; });
+        auto it = find_in(queue, id);
         const RefOrder copy = *it;
         queue.erase(it);
         if (queue.empty()) side_levels.erase(level);
@@ -301,6 +314,7 @@ private:
 
     void remove_open(OrderId id) {
         auto it = open_.find(id);
+        if (it == open_.end()) model_bug("removing an order that is not open", id);
         const std::size_t pos = it->second.list_pos;
         const OrderId moved = open_list_.back();
         open_list_[pos] = moved;
