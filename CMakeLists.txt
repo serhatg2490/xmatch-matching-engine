@@ -122,6 +122,7 @@ if(ENGINE_BUILD_TESTS)
     tests/test_multi_instrument.cpp
     tests/test_configure.cpp
     tests/test_reentrancy.cpp
+    tests/test_differential.cpp
   )
   target_link_libraries(engine_api_tests PRIVATE matching_engine gtest_main)
   gtest_discover_tests(engine_api_tests)

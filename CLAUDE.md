@@ -178,6 +178,12 @@ expect it to fail first when either changes. New behaviour that the API header d
 should also get a targeted test in the matching/validation/cancel-replace/configure file it
 belongs to.
 
+`test_differential.cpp` runs seeded random order flow through the engine and `RefModel`
+(a `std::map`/`std::deque` book with its own tick/band rules) and asserts identical events
+and `top_of_book()` after every call. A contract change must be mirrored in `RefModel`.
+A failure prints the seed and op index; profiles also assert that every reject/cancel
+reason was exercised.
+
 ## Scope
 
 Deliberately out of scope, and should stay that way unless asked: opening/closing
