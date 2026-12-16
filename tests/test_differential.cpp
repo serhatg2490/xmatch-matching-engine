@@ -32,7 +32,7 @@ TEST_P(DifferentialTest, MatchesReferenceModel) {
         ASSERT_EQ(listener.events, model.events) << where;
         ASSERT_TRUE(tob_matches(engine.raw(), model)) << where;
 
-        coverage.add(model.events);
+        coverage.add(listener.events);
         listener.events.clear();
         model.events.clear();
     }

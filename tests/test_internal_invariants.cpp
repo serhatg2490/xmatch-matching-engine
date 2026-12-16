@@ -38,7 +38,7 @@ TEST_P(InternalDifferentialTest, InvariantsHoldAfterEveryOp) {
         const bool full = i % kFullCheckEvery == 0 || i == p.ops - 1;
         ASSERT_TRUE(check_invariants(engine, full)) << where;
 
-        coverage.add(model.events);
+        coverage.add(listener.events);
         listener.events.clear();
         model.events.clear();
     }
