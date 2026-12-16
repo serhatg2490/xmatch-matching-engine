@@ -122,7 +122,8 @@ cancel/replace edge cases, multi-instrument isolation, overflow limits,
 listeners that call back into the engine, and the internal building blocks.
 A randomized differential test also replays seeded order flow (valid and
 invalid) through the engine and a simple reference model, comparing every
-event and the top of book after each call.
+event and the top of book after each call; an internal variant also checks the
+book's structural invariants after every call.
 
 Sanitizer builds (`address`, `undefined` or `thread`; every target, GoogleTest
 included, is instrumented and any UB report is fatal):

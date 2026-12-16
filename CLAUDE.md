@@ -182,7 +182,12 @@ belongs to.
 (a `std::map`/`std::deque` book with its own tick/band rules) and asserts identical events
 and `top_of_book()` after every call. A contract change must be mirrored in `RefModel`.
 A failure prints the seed and op index; profiles also assert that every reject/cancel
-reason was exercised.
+reason was exercised. Model and generator live in `tests/differential_support.hpp`.
+`test_internal_invariants.cpp` replays the same flow on `detail::Engine` and runs
+`tests/engine_invariants.hpp` after every op (level sums, bitset ⇔ occupancy, best indices,
+FIFO links, id index; a full pool scan every 512 ops) through the read-only
+`Engine::pool()/books()` and `OrderBook::level_count()/level_marked()` accessors. It catches
+book corruption at the op that causes it, before it surfaces as a wrong event or a hang.
 
 ## Scope
 

@@ -60,6 +60,12 @@ public:
         return (side == Side::kBuy) ? bid_levels_[idx] : ask_levels_[idx];
     }
 
+    // Read-only state for the internal invariant checker.
+    std::uint32_t level_count() const noexcept { return ladder_.size(); }
+    bool level_marked(Side side, std::uint32_t idx) const noexcept {
+        return (side == Side::kBuy) ? bid_bitmap_.test(idx) : ask_bitmap_.test(idx);
+    }
+
     // Appends to the level's tail. open_qty must already be set.
     void add_resting(OrderPool& pool, std::uint32_t slot, Side side, Price price) noexcept;
 

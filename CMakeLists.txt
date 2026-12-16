@@ -130,6 +130,7 @@ if(ENGINE_BUILD_TESTS)
   # detail:: tests: link the core (the .so hides these symbols).
   add_executable(engine_internal_tests
     tests/test_internal_structures.cpp
+    tests/test_internal_invariants.cpp
   )
   target_link_libraries(engine_internal_tests PRIVATE matching_engine_core gtest_main)
   gtest_discover_tests(engine_internal_tests)

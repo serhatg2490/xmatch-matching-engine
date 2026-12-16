@@ -26,6 +26,9 @@ public:
 
     // Read-only record lookup for internal tests; nullptr if the id is unknown.
     const OrderRecord* find_record(OrderId id) const noexcept;
+    // Read-only state for the internal invariant checker.
+    const OrderPool& pool() const noexcept { return pool_; }
+    const std::vector<OrderBook>& books() const noexcept { return books_; }
 
 private:
     // Sets dispatching_ for one call, so re-entry gets kReentrantCall.
