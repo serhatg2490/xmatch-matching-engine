@@ -8,3 +8,8 @@ compile_commands.json
 PUBLIC.md
 .claude/agents/
 docs/
+fuzz-new/
+crashes/
+crash-*
+leak-*
+timeout-*

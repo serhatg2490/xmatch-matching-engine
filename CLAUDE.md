@@ -44,14 +44,23 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_TESTS=OFF -DENGINE_BUIL
 `-DENGINE_WERROR=ON` makes warnings errors in xmatch's own targets (not GoogleTest).
 `-DENGINE_SANITIZER=address|undefined|thread` instruments every target (use with `Debug`;
 UBSan is non-recoverable; gtest discovery moves to ctest time). Locally, TSan needs
-`setarch -R` (32-bit mmap ASLR entropy → "unexpected memory mapping").
+`setarch -R` (32-bit mmap ASLR entropy → "unexpected memory mapping"). `ENGINE_SANITIZER` also
+accepts `address,undefined`.
+
+Fuzzing: `-DENGINE_BUILD_FUZZ=ON` (Clang only) adds `-fsanitize=fuzzer-no-link` to every target
+and builds `engine_fuzz` (`fuzz/fuzz_engine.cpp`, links `matching_engine_core`). Build it with
+`-DCMAKE_BUILD_TYPE=Debug -DENGINE_SANITIZER=address,undefined -DENGINE_BUILD_TESTS=OFF`, run
+`./build-fuzz/engine_fuzz -max_total_time=60 -max_len=4096 fuzz-new fuzz/corpus` (new inputs go to
+the first dir; `fuzz/corpus` is the checked-in seed corpus, refresh with `-merge=1`), and replay
+one input with `./build-fuzz/engine_fuzz <file>`.
 
 CI (`.github/workflows/ci.yml`): GCC/Clang × Release/Debug with `-Werror` (Debug adds
 `_GLIBCXX_ASSERTIONS`), clang ASan/UBSan/TSan, a bench smoke run per job, an
 exported-symbol check (exactly the three C entry points), the library-only build on both compilers,
 and a minimum-toolchain job (GCC 12, Clang 16 — the versions the API header and README claim).
 Test builds also compile `tests/api_header_cxx20.cpp` (the public header alone, as C++20): keep the
-header free of C++23 features.
+header free of C++23 features. A `fuzz` job runs `engine_fuzz` for 60 s under ASan+UBSan from
+`fuzz/corpus` and uploads crash inputs as an artifact.
 
 Binaries get a build-tree RUNPATH, so `./build/engine_api_tests` resolves the `.so` with no
 `LD_LIBRARY_PATH`.
@@ -185,7 +194,10 @@ belongs to.
 (a `std::map`/`std::deque` book with its own tick/band rules) and asserts identical events
 and `top_of_book()` after every call. A contract change must be mirrored in `RefModel`.
 A failure prints the seed and op index; profiles also assert that every reject/cancel
-reason was exercised. Model and generator live in `tests/differential_support.hpp`.
+reason was exercised. `RefModel` lives in `tests/ref_model.hpp`, the generator and gtest glue in
+`tests/differential_support.hpp`. `ref_model.hpp`, `recorded_event.hpp` (event records and
+constructors, included by `test_helpers.hpp`) and `engine_invariants.hpp` must stay gtest-free:
+the fuzzer includes them. A broken model invariant throws (`model_bug`), failing the test.
 `test_internal_invariants.cpp` replays the same flow on `detail::Engine` and runs
 `tests/engine_invariants.hpp` after every op (level sums, bitset ⇔ occupancy, best indices,
 FIFO links, id index; a full pool scan every 512 ops) through the read-only

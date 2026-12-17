@@ -24,7 +24,7 @@ TEST_P(InternalDifferentialTest, InvariantsHoldAfterEveryOp) {
     RecordingListener listener;
     detail::Engine engine{&listener};
     ASSERT_EQ(engine.configure(kInstruments.data(), kInstruments.size(), p.max_orders), ConfigureResult::kOk);
-    ASSERT_TRUE(check_invariants(engine, /*full=*/true));
+    ASSERT_EQ(check_invariants(engine, /*full=*/true), "");
     RefModel model(kInstruments, p.max_orders);
     OpGenerator gen(p, model);
     Coverage coverage;
@@ -36,7 +36,7 @@ TEST_P(InternalDifferentialTest, InvariantsHoldAfterEveryOp) {
         ASSERT_EQ(status, ApiCallStatus::kOk) << where;
         ASSERT_EQ(listener.events, model.events) << where;
         const bool full = i % kFullCheckEvery == 0 || i == p.ops - 1;
-        ASSERT_TRUE(check_invariants(engine, full)) << where;
+        ASSERT_EQ(check_invariants(engine, full), "") << where;
 
         coverage.add(listener.events);
         listener.events.clear();

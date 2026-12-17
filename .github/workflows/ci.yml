@@ -92,6 +92,50 @@ jobs:
       - name: Benchmark smoke run
         run: ./build/engine_bench 200000 20 20000 42
 
+  # libFuzzer vs. RefModel under ASan+UBSan; starts from the checked-in seed corpus.
+  fuzz:
+    name: libFuzzer (ASan+UBSan)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
+      ASAN_OPTIONS: detect_leaks=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Lower ASLR entropy for sanitizer runtimes
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Configure
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          -DENGINE_SANITIZER=address,undefined
+          -DENGINE_BUILD_FUZZ=ON
+          -DENGINE_BUILD_TESTS=OFF
+          -DENGINE_BUILD_BENCH=OFF
+          -DENGINE_WERROR=ON
+
+      - name: Build
+        run: cmake --build build -j --target engine_fuzz
+
+      # New inputs go to the scratch dir (first); fuzz/corpus only seeds.
+      - name: Fuzz for 60 s
+        run: |
+          mkdir -p fuzz-new crashes
+          ./build/engine_fuzz -max_total_time=60 -max_len=4096 -timeout=10 \
+            -artifact_prefix=crashes/ fuzz-new fuzz/corpus
+
+      - name: Upload crash inputs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-crashes
+          path: crashes/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Oldest supported compilers (the claim in the API header and README).
   min-toolchain:
     name: ${{ matrix.compiler.name }} minimum toolchain

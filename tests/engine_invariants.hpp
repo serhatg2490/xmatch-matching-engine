@@ -1,17 +1,34 @@
 #pragma once
-// Structural invariants of detail::Engine (test-only).
-
-#include <gtest/gtest.h>
+// Structural invariants of detail::Engine (test-only, gtest-free).
+// Each check returns an error message; empty means the invariants hold.
 
 #include <cstdint>
+#include <sstream>
+#include <string>
 
 #include "engine/engine.hpp"
 
 namespace xmatch::test {
 
+// Streams a message; converts to the returned error string. Copyable.
+class Failure {
+public:
+    template <typename T>
+    Failure& operator<<(const T& v) {
+        std::ostringstream os;
+        os << v;
+        msg_ += os.str();
+        return *this;
+    }
+    operator std::string() const { return msg_; }
+
+private:
+    std::string msg_;
+};
+
 // Levels, bitsets, best indices, FIFO links and id index of every book.
 // Adds the number of resting orders to *resting.
-inline ::testing::AssertionResult check_books(const detail::Engine& engine, std::uint64_t* resting) {
+inline std::string check_books(const detail::Engine& engine, std::uint64_t* resting) {
     using namespace detail;
     const OrderPool& pool = engine.pool();
     for (const OrderBook& book : engine.books()) {
@@ -22,7 +39,7 @@ inline ::testing::AssertionResult check_books(const detail::Engine& engine, std:
                 const Level& lvl = book.level_at(side, idx);
                 const bool occupied = lvl.head != kInvalidSlot;
                 auto fail = [&] {
-                    return ::testing::AssertionFailure()
+                    return Failure()
                            << "instrument " << book.instrument_id() << " side " << static_cast<int>(side)
                            << " level " << idx << " (px " << book.index_to_price(idx) << "): ";
                 };
@@ -54,22 +71,22 @@ inline ::testing::AssertionResult check_books(const detail::Engine& engine, std:
                 *resting += count;
             }
             if (book.best_index(side) != best) {
-                return ::testing::AssertionFailure()
+                return Failure()
                        << "instrument " << book.instrument_id() << " side " << static_cast<int>(side)
                        << ": best index " << book.best_index(side) << ", expected " << best;
             }
         }
     }
-    return ::testing::AssertionSuccess();
+    return {};
 }
 
 // Book checks, plus (if full) a pool scan: every open record is linked into a
 // level, every closed one fully unlinked. The scan is O(pool size).
-inline ::testing::AssertionResult check_invariants(const detail::Engine& engine, bool full) {
+inline std::string check_invariants(const detail::Engine& engine, bool full) {
     using namespace detail;
     std::uint64_t resting = 0;
-    if (auto r = check_books(engine, &resting); !r) return r;
-    if (!full) return ::testing::AssertionSuccess();
+    if (std::string err = check_books(engine, &resting); !err.empty()) return err;
+    if (!full) return {};
 
     const OrderPool& pool = engine.pool();
     std::uint64_t open = 0;
@@ -80,13 +97,13 @@ inline ::testing::AssertionResult check_invariants(const detail::Engine& engine,
             continue;
         }
         if (r.open_qty != 0 || r.level_index != kInvalidSlot || r.prev != kInvalidSlot || r.next != kInvalidSlot) {
-            return ::testing::AssertionFailure() << "closed record not unlinked: slot " << s << ", id " << r.id;
+            return Failure() << "closed record not unlinked: slot " << s << ", id " << r.id;
         }
     }
     if (open != resting) {
-        return ::testing::AssertionFailure() << open << " open records, " << resting << " linked into levels";
+        return Failure() << open << " open records, " << resting << " linked into levels";
     }
-    return ::testing::AssertionSuccess();
+    return {};
 }
 
 } // namespace xmatch::test

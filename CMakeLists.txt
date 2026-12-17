@@ -26,20 +26,30 @@ option(ENGINE_WERROR "Treat warnings in xmatch's own targets as errors" OFF)
 
 # Instruments every target, GoogleTest included (set before FetchContent).
 # UB reports are fatal.
-set(ENGINE_SANITIZER "" CACHE STRING "Sanitizer build: address, undefined or thread")
-set_property(CACHE ENGINE_SANITIZER PROPERTY STRINGS "" address undefined thread)
+set(ENGINE_SANITIZER "" CACHE STRING "Sanitizer build: address, undefined, address,undefined or thread")
+set_property(CACHE ENGINE_SANITIZER PROPERTY STRINGS "" address undefined "address,undefined" thread)
 if(ENGINE_SANITIZER)
-  if(NOT ENGINE_SANITIZER MATCHES "^(address|undefined|thread)$")
-    message(FATAL_ERROR "ENGINE_SANITIZER must be address, undefined or thread")
+  if(NOT ENGINE_SANITIZER MATCHES "^(address|undefined|address,undefined|thread)$")
+    message(FATAL_ERROR "ENGINE_SANITIZER must be address, undefined, address,undefined or thread")
   endif()
   set(_san_flags -fsanitize=${ENGINE_SANITIZER} -fno-omit-frame-pointer)
-  if(ENGINE_SANITIZER STREQUAL "undefined")
+  if(ENGINE_SANITIZER MATCHES "undefined")
     list(APPEND _san_flags -fno-sanitize-recover=all)
   endif()
   add_compile_options(${_san_flags} -g -O1)
   add_link_options(${_san_flags})
   # Discover at ctest time so sanitizer failures are test failures.
   set(CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE PRE_TEST)
+endif()
+
+# libFuzzer target (Clang only). Coverage-instruments every target; combine
+# with ENGINE_SANITIZER=address,undefined.
+option(ENGINE_BUILD_FUZZ "Build the libFuzzer target engine_fuzz (Clang only)" OFF)
+if(ENGINE_BUILD_FUZZ)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "ENGINE_BUILD_FUZZ needs Clang (libFuzzer)")
+  endif()
+  add_compile_options(-fsanitize=fuzzer-no-link)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -153,9 +163,19 @@ if(ENGINE_BUILD_BENCH)
   target_compile_options(engine_bench PRIVATE -O3)
 endif()
 
+# ---------------------------------------------------------------------------
+# libFuzzer target: drives detail::Engine against the test RefModel
+# ---------------------------------------------------------------------------
+if(ENGINE_BUILD_FUZZ)
+  add_executable(engine_fuzz fuzz/fuzz_engine.cpp)
+  target_link_libraries(engine_fuzz PRIVATE matching_engine_core)
+  target_include_directories(engine_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_link_options(engine_fuzz PRIVATE -fsanitize=fuzzer)
+endif()
+
 # -Werror on xmatch's own targets only, not GoogleTest.
 if(ENGINE_WERROR)
-  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench api_header_cxx20)
+  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench api_header_cxx20 engine_fuzz)
     if(TARGET ${t})
       target_compile_options(${t} PRIVATE -Werror)
     endif()

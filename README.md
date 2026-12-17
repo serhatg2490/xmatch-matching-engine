@@ -137,13 +137,28 @@ cmake --build build-asan -j && ctest --test-dir build-asan
 On kernels with 32-bit mmap ASLR entropy, TSan aborts with "unexpected memory
 mapping"; run it under `setarch -R` or lower `vm.mmap_rnd_bits` to 28.
 
+Fuzzing (Clang, libFuzzer): `fuzz/fuzz_engine.cpp` turns bytes into a
+configuration and an op stream, runs them on the engine and the reference
+model, and aborts on any event, top-of-book or structural-invariant mismatch.
+`fuzz/corpus` is a minimized seed corpus.
+
+```sh
+cmake -B build-fuzz -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug \
+      -DENGINE_SANITIZER=address,undefined -DENGINE_BUILD_FUZZ=ON \
+      -DENGINE_BUILD_TESTS=OFF -DENGINE_BUILD_BENCH=OFF
+cmake --build build-fuzz -j --target engine_fuzz
+mkdir -p fuzz-new && ./build-fuzz/engine_fuzz -max_total_time=60 -max_len=4096 fuzz-new fuzz/corpus
+./build-fuzz/engine_fuzz crash-<sha1>   # replay a saved failing input
+```
+
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds GCC and
 Clang in Release and Debug (`-Werror`, `_GLIBCXX_ASSERTIONS` in Debug), runs
 ASan, UBSan and TSan builds, smoke-runs the benchmark in every job, checks that
 the `.so` exports exactly the three C entry points, builds the
 library-only configuration on both compilers, and builds and tests with the
-minimum supported compilers (GCC 12, Clang 16). Every test build also compiles
-the public header alone as C++20.
+minimum supported compilers (GCC 12, Clang 16), and fuzzes for 60 s under
+ASan+UBSan (failing inputs are uploaded as an artifact). Every test build also
+compiles the public header alone as C++20.
 
 ## Benchmark
 
