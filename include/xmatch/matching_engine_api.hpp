@@ -5,7 +5,7 @@
 //  Link directly or dlopen(); a host needs only the three extern "C" symbols
 //  at the bottom: xmatch_api_version, xmatch_create, xmatch_destroy.
 //  Host must be C++ (GCC/Clang); there is no plain C API.
-//  Requires C++20, Linux x86-64, GCC >= 12 or Clang >= 15.
+//  Requires C++20, Linux x86-64, GCC >= 12 or Clang >= 16 (CI-tested).
 //
 //  Threading: single-threaded, no internal locking; call every method from
 //  one thread.

@@ -113,6 +113,11 @@ if(ENGINE_BUILD_TESTS)
   enable_testing()
   include(GoogleTest)
 
+  # Public header must stay C++20 for hosts (the library itself is C++23).
+  add_library(api_header_cxx20 OBJECT tests/api_header_cxx20.cpp)
+  target_include_directories(api_header_cxx20 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  set_target_properties(api_header_cxx20 PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+
   # Public-API tests: link only the .so.
   add_executable(engine_api_tests
     tests/test_session_scenario.cpp
@@ -150,7 +155,7 @@ endif()
 
 # -Werror on xmatch's own targets only, not GoogleTest.
 if(ENGINE_WERROR)
-  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench)
+  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench api_header_cxx20)
     if(TARGET ${t})
       target_compile_options(${t} PRIVATE -Werror)
     endif()

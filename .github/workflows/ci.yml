@@ -92,6 +92,31 @@ jobs:
       - name: Benchmark smoke run
         run: ./build/engine_bench 200000 20 20000 42
 
+  # Oldest supported compilers (the claim in the API header and README).
+  min-toolchain:
+    name: ${{ matrix.compiler.name }} minimum toolchain
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { name: gcc-12, cc: gcc-12, cxx: g++-12 }
+          - { name: clang-16, cc: clang-16, cxx: clang++-16 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_WERROR=ON
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Test
+        run: ctest --test-dir build -j --output-on-failure
+
   # Library-only build: no GoogleTest, no bench.
   library-only:
     name: ${{ matrix.compiler.name }} library-only

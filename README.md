@@ -7,8 +7,8 @@ behind three `extern "C"` factory functions, so a host can link it or
 is no plain C API.
 
 `submit`/`cancel`/`replace` do no heap allocation, syscalls, logging or
-exception handling. On a laptop-class x86-64 core they run at a ~234 ns
-median, p99.9 under 1 µs, ~2.55M ops/sec. See [`BENCHMARK.md`](BENCHMARK.md)
+exception handling. On a laptop-class x86-64 core they run at a ~229 ns
+median, p99.9 under 1 µs, ~2.67M ops/sec. See [`BENCHMARK.md`](BENCHMARK.md)
 for the method and numbers, and [`DESIGN.md`](DESIGN.md) for the data
 structures.
 
@@ -41,7 +41,8 @@ accounts/positions, persistence, networking, multithreading.
 
 ## Build
 
-Requires CMake ≥ 3.20 and GCC ≥ 12 or Clang ≥ 15 on Linux x86-64.
+Requires CMake ≥ 3.20 and GCC ≥ 12 or Clang ≥ 16 on Linux x86-64 (the
+library builds as C++23; hosts need only C++20 for the public header).
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -139,8 +140,10 @@ mapping"; run it under `setarch -R` or lower `vm.mmap_rnd_bits` to 28.
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds GCC and
 Clang in Release and Debug (`-Werror`, `_GLIBCXX_ASSERTIONS` in Debug), runs
 ASan, UBSan and TSan builds, smoke-runs the benchmark in every job, checks that
-the `.so` exports exactly the three C entry points, and builds the
-library-only configuration on both compilers.
+the `.so` exports exactly the three C entry points, builds the
+library-only configuration on both compilers, and builds and tests with the
+minimum supported compilers (GCC 12, Clang 16). Every test build also compiles
+the public header alone as C++20.
 
 ## Benchmark
 

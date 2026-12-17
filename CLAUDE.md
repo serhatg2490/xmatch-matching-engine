@@ -48,7 +48,10 @@ UBSan is non-recoverable; gtest discovery moves to ctest time). Locally, TSan ne
 
 CI (`.github/workflows/ci.yml`): GCC/Clang × Release/Debug with `-Werror` (Debug adds
 `_GLIBCXX_ASSERTIONS`), clang ASan/UBSan/TSan, a bench smoke run per job, an
-exported-symbol check (exactly the three C entry points), and the library-only build on both compilers.
+exported-symbol check (exactly the three C entry points), the library-only build on both compilers,
+and a minimum-toolchain job (GCC 12, Clang 16 — the versions the API header and README claim).
+Test builds also compile `tests/api_header_cxx20.cpp` (the public header alone, as C++20): keep the
+header free of C++23 features.
 
 Binaries get a build-tree RUNPATH, so `./build/engine_api_tests` resolves the `.so` with no
 `LD_LIBRARY_PATH`.
