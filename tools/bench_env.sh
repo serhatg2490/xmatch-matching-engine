@@ -106,10 +106,8 @@ check() {
         ok "no battery"
     fi
 
-    # Governor and turbo are recorded, not enforced: long runs (10M ops) are
-    # stable with powersave + turbo here (p50 spread 0%, p99 1% over 3 runs).
-    # Short runs (~50 ms) are skewed by frequency ramp-up; keep runs long.
-    # Results taken under different settings are not comparable (meta.json).
+    # Reported, not enforced: default runs are stable with powersave + turbo.
+    # Short warm-ups are not (p50 jumps between modes); keep the default.
     info "governor: $(read_or "$dir/cpufreq/scaling_governor" unknown)"
     [[ -r $dir/cpufreq/energy_performance_preference ]] &&
         info "energy_performance_preference: $(cat "$dir/cpufreq/energy_performance_preference")"
