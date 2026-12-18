@@ -13,3 +13,4 @@ crashes/
 crash-*
 leak-*
 timeout-*
+bench-results/

@@ -69,3 +69,20 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 taskset -c <idle-core> ./build/engine_bench 10000000 120 500000 42
 ```
+
+`tools/bench_env.sh` checks the machine, then pins and repeats the run:
+
+```sh
+tools/bench_env.sh check
+tools/bench_env.sh run -n 3 -- 10000000 120 500000 42
+```
+
+- `check`: warns on battery, a non-P-core, or a busy core/SMT sibling; reports
+  governor, turbo and max frequency.
+- `run`: refuses on warnings (`-f` overrides); writes each run's output,
+  `runs.csv`, `summary.csv` (median/min/max/spread) and `meta.json`
+  (environment) to `bench-results/<utc>-<sha>/`.
+
+Re-run on this machine's defaults (`powersave`, turbo on): seeds 42/123/777
+reproduced the table within a few ns; 3 runs of seed 42 spread p50 0%, p99 1.0%,
+throughput 0.2%.

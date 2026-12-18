@@ -277,6 +277,12 @@ int main(int argc, char** argv) {
                  static_cast<unsigned long long>(listener.trades),
                  static_cast<unsigned long long>(listener.canceled),
                  static_cast<unsigned long long>(listener.replaced));
+    // Machine-readable summary (key=value); tools/bench_env.sh aggregates it.
+    std::printf("RESULT ops=%zu ops_per_sec=%.0f p50_ns=%.0f p90_ns=%.0f p99_ns=%.0f p999_ns=%.0f max_ns=%llu"
+                " rss_mb=%.1f\n",
+                sorted.size(), throughput, percentile(sorted, 0.50), percentile(sorted, 0.90),
+                percentile(sorted, 0.99), percentile(sorted, 0.999), static_cast<unsigned long long>(max_ns),
+                rss_after / (1024.0 * 1024.0));
 
     xmatch_destroy(engine);
     if (failed_calls != 0) {

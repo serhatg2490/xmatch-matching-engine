@@ -32,6 +32,8 @@ ctest --test-dir build    # both binaries via gtest_discover_tests
 
 ./build/engine_bench [num_ops] [num_instruments] [warmup_ops] [seed]   # defaults 10000000 120 500000 42
 taskset -c <idle-core> ./build/engine_bench   # pin for meaningful latency numbers
+tools/bench_env.sh check                     # warns: battery, E-core, busy core/SMT sibling; reports governor/turbo
+tools/bench_env.sh run -n 5 -- 10000000 120 500000 42   # pinned repeats -> bench-results/<utc>-<sha>/
 ```
 
 Library only build (no network requirement, no GoogleTest):
