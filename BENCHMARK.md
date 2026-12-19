@@ -63,17 +63,11 @@ every sample, not subtracted.
 
 ## Interpretation
 
-- **p50–p99.9 are stable** across seeds: ~241 ns median, p99.9 under 1 µs,
-  ~2.25M ops/sec on one core.
-- **`max` is not reproducible.** It changes run to run without tracking any
-  op type, which points to scheduler preemption on a non-isolated core, not
-  the engine. Measuring true tail latency needs an isolated core.
-- **Where the time goes.** Book navigation is O(1) in practice (best-price
-  relocation is O(1 + d/64), see `DESIGN.md`), so the
-  cost is mainly the id-index lookup plus however many resting orders a
-  crossing order fills. By op type, passive submits are cheapest (p50 215 ns),
-  cancels and replaces about twice that, and aggressive orders have the
-  widest tail (p99.9 ~1.1 µs).
+- **p50–p99 are stable** across seeds and runs: ~241 ns median, ~2.25M ops/s.
+- **p99.9 and `max` vary:** p99.9 is ~830 ns in most runs, 2.5–6 µs in some,
+  also with the SMT sibling idle; cause not yet identified.
+- **By op type:** passive submit is cheapest (p50 215 ns), cancel and replace
+  ~2×, aggressive has the widest tail (p99.9 ~1.1 µs).
 
 ## Reproducing
 
