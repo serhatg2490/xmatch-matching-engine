@@ -17,50 +17,62 @@ spread over 5–480, so several tick regimes are used. It then runs a seeded
 
 - 55% new Day limit orders, priced near the reference so most rest
 - 25% cancels
-- 10% replaces
+- 10% replaces (same instrument and side, new price and quantity)
 - 10% aggressive Limit IOC, Market IOC, Limit FOK and Market FOK
+
+Open orders are tracked from the events, so cancels and replaces target only
+resting orders. Callbacks only append to a buffer; the tracking runs after the
+timer stops.
 
 500,000 warm-up ops run untimed. Each of the 10,000,000 timed ops is one
 `submit`/`cancel`/`replace` call, timed on its own with
 `std::chrono::steady_clock`, single-threaded. The returned `ApiCallStatus`
 is checked outside the timed window; the run exits non-zero if any call
-did not return `kOk`.
+did not return `kOk` or any cancel/replace hit `kUnknownOrder`. Throughput is
+timed ops over the loop's wall time, generator and tracking included.
 
 ## Results
 
+Median of 3 runs per seed:
+
 | seed | p50 (ns) | p90 (ns) | p99 (ns) | p99.9 (ns) | max (ns) | throughput (ops/s) |
 |---|---|---|---|---|---|---|
-| 42  | 229 | 422 | 596 | 838 | 392,700 | 2,670,002 |
-| 123 | 228 | 421 | 589 | 828 | 91,895 | 2,687,490 |
-| 777 | 229 | 421 | 591 | 830 | 48,915 | 2,678,617 |
+| 42  | 241 | 438 | 608 | 849 | 50,964 | 2,238,826 |
+| 123 | 240 | 437 | 598 | 826 | 37,153 | 2,258,782 |
+| 777 | 241 | 438 | 604 | 842 | 69,136 | 2,253,927 |
 
-- RSS is ~899 MB before and after the timed loop. The benchmark passes
+By op type (seed 42, run 1):
+
+| op | count | p50 (ns) | p90 (ns) | p99 (ns) | p99.9 (ns) |
+|---|---|---|---|---|---|
+| passive submit | 5.50M | 215 | 255 | 380 | 477 |
+| cancel | 2.50M | 414 | 457 | 659 | 848 |
+| replace | 1.00M | 429 | 482 | 688 | 871 |
+| aggressive | 1.00M | 243 | 452 | 767 | 1,073 |
+
+Timer overhead (empty `steady_clock::now()` pair, p50): 13 ns, included in
+every sample, not subtracted.
+
+- RSS is ~1028 MB before and after the timed loop. The benchmark passes
   `max_orders = warmup_ops + num_ops` (10.5M) to `configure()`, which
-  reserves the pool and id index once; nothing grows afterwards.
-- Event mix (seed 42): 6.81M accepted, 1.78M rejected, 2.18M trades, 1.82M
-  canceled, 88.7K replaced.
+  reserves the pool and id index once; nothing grows afterwards. The
+  open-order tracking adds ~130 MB of that.
+- Event mix (seed 42, warm-up included): 6.81M accepted, 16.5K rejected (all
+  `kInvalidPriceTick`), 2.08M trades, 2.63M canceled, 1.05M replaced.
 
 ## Interpretation
 
-- **p50–p99.9 are stable**, within a few nanoseconds across seeds: ~229 ns
-  median, p99.9 under 1 µs, ~2.68M ops/sec on one core.
+- **p50–p99.9 are stable** across seeds: ~241 ns median, p99.9 under 1 µs,
+  ~2.25M ops/sec on one core.
 - **`max` is not reproducible.** It changes run to run without tracking any
   op type, which points to scheduler preemption on a non-isolated core, not
   the engine. Measuring true tail latency needs an isolated core.
 - **Where the time goes.** Book navigation is O(1) in practice (best-price
   relocation is O(1 + d/64), see `DESIGN.md`), so the
   cost is mainly the id-index lookup plus however many resting orders a
-  crossing order fills. Most ops are one lookup and one level touch, which
-  keeps p50 and p90 close; p99 and above come from multi-level IOC/FOK/market
-  fills.
-
-## Workload limitation
-
-The generator keeps a simple list of "probably open" ids for cancel/replace
-targets and does not track fills. This inflates `kUnknownOrder` rejects
-(most of the rejects above) and lowers successful cancel/replace counts. It
-does not affect timing: every op, accepted or rejected, is a real public-API
-call.
+  crossing order fills. By op type, passive submits are cheapest (p50 215 ns),
+  cancels and replaces about twice that, and aggressive orders have the
+  widest tail (p99.9 ~1.1 µs).
 
 ## Reproducing
 
@@ -83,6 +95,6 @@ tools/bench_env.sh run -n 3 -- 10000000 120 500000 42
   `runs.csv`, `summary.csv` (median/min/max/spread) and `meta.json`
   (environment) to `bench-results/<utc>-<sha>/`.
 
-Re-run on this machine's defaults (`powersave`, turbo on): seeds 42/123/777
-reproduced the table within a few ns; 3 runs of seed 42 spread p50 0%, p99 1.0%,
-throughput 0.2%.
+The table above was produced this way on the machine's defaults (`powersave`,
+turbo on). Runs within a seed differed by ~2% at p50; p99.9 occasionally
+jumped to ~2.5 µs under desktop load on the SMT sibling.

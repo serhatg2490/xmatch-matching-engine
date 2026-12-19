@@ -1,7 +1,8 @@
 // Dependency-free benchmark: seeded mix over 100+ instruments (~55% new
 // limit, 25% cancel, 10% replace, 10% IOC/FOK/market), warm-up discarded,
-// every call timed. Results: BENCHMARK.md.
+// every call timed; open orders tracked from events. Results: BENCHMARK.md.
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -19,14 +20,131 @@ using namespace xmatch;
 
 namespace {
 
-struct NullListener final : IEventListener {
-    std::uint64_t accepted = 0, rejected = 0, trades = 0, canceled = 0, replaced = 0;
-    void on_accepted(OrderId) noexcept override { ++accepted; }
-    void on_rejected(OrderId, RejectReason) noexcept override { ++rejected; }
-    void on_trade(TradeId, InstrumentId, Price, Quantity, OrderId, OrderId, Side) noexcept override { ++trades; }
-    void on_canceled(OrderId, Quantity, CancelReason) noexcept override { ++canceled; }
-    void on_replaced(OrderId, OrderId, Price, Quantity) noexcept override { ++replaced; }
+enum class EvKind : std::uint8_t { kAccepted, kTrade, kCanceled, kReplaced };
+
+struct Ev {
+    EvKind kind;
+    OrderId a;    // the order; trade: resting; replaced: old
+    OrderId b;    // trade: aggressive; replaced: new
+    Quantity qty; // trade: filled; replaced: new open quantity
 };
+
+constexpr std::size_t kRejectReasons = static_cast<std::size_t>(RejectReason::kUnknownOrder) + 1;
+
+// Callbacks run inside the timed call, so they only append; state is updated after.
+struct BufferListener final : IEventListener {
+    std::vector<Ev> buf;
+    std::uint64_t accepted = 0, rejected = 0, trades = 0, canceled = 0, replaced = 0;
+    std::array<std::uint64_t, kRejectReasons> rejects{};
+
+    // Quantity <= 500 per order: at most 500 trades + 2 events per call.
+    BufferListener() { buf.reserve(1024); }
+
+    void on_accepted(OrderId id) noexcept override {
+        ++accepted;
+        buf.push_back({EvKind::kAccepted, id, 0, 0});
+    }
+    void on_rejected(OrderId, RejectReason r) noexcept override {
+        ++rejected;
+        ++rejects[static_cast<std::size_t>(r)];
+    }
+    void on_trade(TradeId, InstrumentId, Price, Quantity q, OrderId resting, OrderId aggressive,
+                  Side) noexcept override {
+        ++trades;
+        buf.push_back({EvKind::kTrade, resting, aggressive, q});
+    }
+    void on_canceled(OrderId id, Quantity, CancelReason) noexcept override {
+        ++canceled;
+        buf.push_back({EvKind::kCanceled, id, 0, 0});
+    }
+    void on_replaced(OrderId old_id, OrderId new_id, Price, Quantity open_qty) noexcept override {
+        ++replaced;
+        buf.push_back({EvKind::kReplaced, old_id, new_id, open_qty});
+    }
+};
+
+struct OpenOrder {
+    OrderId id;
+    Quantity remaining;
+    std::uint16_t inst_idx;
+    Side side;
+};
+
+// Resting orders, rebuilt from events; O(1) add/remove by id.
+class OpenBook {
+public:
+    explicit OpenBook(std::size_t max_id) : pos_of_(max_id + 1, kNone) {
+        open_.resize(max_id); // pre-fault, as for the other buffers
+        open_.clear();
+    }
+
+    bool empty() const { return open_.empty(); }
+    std::size_t size() const { return open_.size(); }
+    const OpenOrder& at(std::size_t i) const { return open_[i]; }
+
+    // `candidate`: the Day limit just submitted; it rests if accepted and not filled.
+    void apply(const std::vector<Ev>& evs, const OpenOrder* candidate) {
+        for (const Ev& e : evs) {
+            switch (e.kind) {
+                case EvKind::kAccepted:
+                    if (candidate && candidate->id == e.a) add(*candidate);
+                    break;
+                case EvKind::kTrade:
+                    fill(e.a, e.qty);
+                    fill(e.b, e.qty);
+                    break;
+                case EvKind::kCanceled:
+                    remove(e.a);
+                    break;
+                case EvKind::kReplaced: {
+                    OpenOrder n = open_[pos_of_[e.a]]; // only open orders are replaced
+                    remove(e.a);
+                    n.id = e.b;
+                    n.remaining = e.qty;
+                    add(n);
+                    break;
+                }
+            }
+        }
+    }
+
+private:
+    static constexpr std::uint32_t kNone = UINT32_MAX;
+
+    void add(const OpenOrder& o) {
+        pos_of_[o.id] = static_cast<std::uint32_t>(open_.size());
+        open_.push_back(o);
+    }
+    void fill(OrderId id, Quantity q) {
+        std::uint32_t p = pos_of_[id];
+        if (p != kNone && (open_[p].remaining -= q) == 0) remove(id);
+    }
+    void remove(OrderId id) {
+        std::uint32_t p = pos_of_[id];
+        if (p == kNone) return; // IOC/FOK remainder: never rested
+        pos_of_[open_.back().id] = p;
+        open_[p] = open_.back();
+        open_.pop_back();
+        pos_of_[id] = kNone;
+    }
+
+    std::vector<OpenOrder> open_;
+    std::vector<std::uint32_t> pos_of_;
+};
+
+enum class OpKind : std::uint8_t { kPassive, kCancel, kReplace, kAggressive };
+constexpr std::array<const char*, 4> kOpKindNames{"passive", "cancel", "replace", "aggressive"};
+
+// Empty now() pair: the floor in every sample; reported, not subtracted.
+double timer_overhead_ns() {
+    std::vector<std::uint64_t> s(1'000'000);
+    for (auto& v : s) {
+        auto t0 = std::chrono::steady_clock::now();
+        v = static_cast<std::uint64_t>((std::chrono::steady_clock::now() - t0).count());
+    }
+    std::sort(s.begin(), s.end());
+    return static_cast<double>(s[s.size() / 2]);
+}
 
 std::size_t current_rss_bytes() {
     std::ifstream f("/proc/self/status");
@@ -76,7 +194,12 @@ int main(int argc, char** argv) {
                  args.num_instruments,
                  static_cast<unsigned long long>(args.seed));
 
-    NullListener listener;
+    if (args.num_instruments == 0 || args.num_instruments > UINT16_MAX) {
+        std::fprintf(stderr, "num_instruments must be in [1, %u]\n", UINT16_MAX);
+        return 1;
+    }
+
+    BufferListener listener;
     IMatchingEngine* engine = xmatch_create(&listener);
     if (!engine) {
         std::fprintf(stderr, "xmatch_create failed\n");
@@ -126,9 +249,7 @@ int main(int argc, char** argv) {
 
     // resize()+clear() pre-faults the pages so first-touch faults stay out
     // of the timed loop.
-    std::vector<OrderId> open_ids;
-    open_ids.resize(args.num_ops + args.warmup_ops);
-    open_ids.clear();
+    OpenBook book(max_orders);
     OrderId next_id = 1;
 
     // Passive quotes: bids below, asks above the reference, so they rest.
@@ -149,15 +270,30 @@ int main(int argc, char** argv) {
     };
 
     std::vector<std::uint64_t> latencies_ns;
-    latencies_ns.resize(args.num_ops); // pre-fault; see open_ids comment above
+    latencies_ns.resize(args.num_ops); // pre-fault; see OpenBook comment above
     latencies_ns.clear();
+    std::vector<OpKind> kinds;
+    kinds.resize(args.num_ops);
+    kinds.clear();
 
     // Non-kOk calls; checked after the run.
     std::uint64_t failed_calls = 0;
-    // One op; if `timed`, only the engine call is timed.
+    // Only the engine call is timed; events are applied to `book` after.
+    auto call = [&](bool timed, OpKind kind, const OpenOrder* candidate, auto&& engine_call) {
+        auto t0 = std::chrono::steady_clock::now();
+        ApiCallStatus status = engine_call();
+        auto t1 = std::chrono::steady_clock::now();
+        if (timed) {
+            latencies_ns.push_back(static_cast<std::uint64_t>((t1 - t0).count()));
+            kinds.push_back(kind);
+        }
+        if (status != ApiCallStatus::kOk) ++failed_calls;
+        book.apply(listener.buf, candidate);
+        listener.buf.clear();
+    };
     auto run_one = [&](bool timed) {
         int r = op_pct(rng);
-        if (r >= 55 && open_ids.empty()) r = 0; // no cancel/replace targets yet; fall back to a new order
+        if (r >= 55 && book.empty()) r = 0; // no cancel/replace targets yet; fall back to a new order
         std::size_t inst_idx = inst_pick(rng);
         InstrumentId inst = static_cast<InstrumentId>(inst_idx + 1);
 
@@ -171,42 +307,23 @@ int main(int argc, char** argv) {
             o.price = gen_passive_price(inst_idx, o.side);
             o.quantity = static_cast<Quantity>(qty_pick(rng));
 
-            auto t0 = std::chrono::steady_clock::now();
-            ApiCallStatus status = engine->submit(o);
-            if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
-                (std::chrono::steady_clock::now() - t0).count()));
-            if (status != ApiCallStatus::kOk) ++failed_calls;
-            open_ids.push_back(o.order_id);
+            const OpenOrder candidate{o.order_id, o.quantity, static_cast<std::uint16_t>(inst_idx), o.side};
+            call(timed, OpKind::kPassive, &candidate, [&] { return engine->submit(o); });
 
         } else if (r < 80) { // cancel
-            std::uniform_int_distribution<std::size_t> pick(0, open_ids.size() - 1);
-            std::size_t idx = pick(rng);
-            CancelOrder c{open_ids[idx]};
-            open_ids[idx] = open_ids.back();
-            open_ids.pop_back();
-
-            auto t0 = std::chrono::steady_clock::now();
-            ApiCallStatus status = engine->cancel(c);
-            if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
-                (std::chrono::steady_clock::now() - t0).count()));
-            if (status != ApiCallStatus::kOk) ++failed_calls;
+            std::uniform_int_distribution<std::size_t> pick(0, book.size() - 1);
+            CancelOrder c{book.at(pick(rng)).id};
+            call(timed, OpKind::kCancel, nullptr, [&] { return engine->cancel(c); });
 
         } else if (r < 90) { // replace
-            std::uniform_int_distribution<std::size_t> pick(0, open_ids.size() - 1);
-            std::size_t idx = pick(rng);
+            std::uniform_int_distribution<std::size_t> pick(0, book.size() - 1);
+            const OpenOrder target = book.at(pick(rng));
             ReplaceOrder req{};
-            req.order_id = open_ids[idx];
+            req.order_id = target.id;
             req.new_order_id = next_id++;
-            // Side isn't tracked per id; a random side only biases the price.
-            req.new_price = gen_passive_price(inst_idx, side_pick(rng) ? Side::kSell : Side::kBuy);
+            req.new_price = gen_passive_price(target.inst_idx, target.side);
             req.new_quantity = static_cast<Quantity>(qty_pick(rng));
-
-            auto t0 = std::chrono::steady_clock::now();
-            ApiCallStatus status = engine->replace(req);
-            if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
-                (std::chrono::steady_clock::now() - t0).count()));
-            if (status != ApiCallStatus::kOk) ++failed_calls;
-            open_ids[idx] = req.new_order_id;
+            call(timed, OpKind::kReplace, nullptr, [&] { return engine->replace(req); });
 
         } else { // marketable / IOC / market flow
             int kind = submarket_pick(rng);
@@ -238,15 +355,12 @@ int main(int argc, char** argv) {
                     break;
             }
 
-            auto t0 = std::chrono::steady_clock::now();
-            ApiCallStatus status = engine->submit(o);
-            if (timed) latencies_ns.push_back(static_cast<std::uint64_t>(
-                (std::chrono::steady_clock::now() - t0).count()));
-            if (status != ApiCallStatus::kOk) ++failed_calls;
-            // IOC/FOK never rest: no open_ids update.
+            // IOC/FOK never rest: no candidate.
+            call(timed, OpKind::kAggressive, nullptr, [&] { return engine->submit(o); });
         }
     };
 
+    const double timer_ns = timer_overhead_ns();
     for (std::uint64_t i = 0; i < args.warmup_ops; ++i) run_one(false);
 
     std::size_t rss_before = current_rss_bytes();
@@ -269,7 +383,20 @@ int main(int argc, char** argv) {
     std::printf("p99:   %8.0f ns\n", percentile(sorted, 0.99));
     std::printf("p99.9: %8.0f ns\n", percentile(sorted, 0.999));
     std::printf("max:   %8llu ns\n", static_cast<unsigned long long>(max_ns));
-    std::printf("RSS before timed loop: %.1f MB\n", rss_before / (1024.0 * 1024.0));
+    std::printf("timer overhead (empty now() pair, p50): %.0f ns, included above\n", timer_ns);
+
+    std::printf("\n%-10s %10s %8s %8s %8s %8s %10s\n", "op", "count", "p50", "p90", "p99", "p99.9", "max");
+    for (std::size_t k = 0; k < kOpKindNames.size(); ++k) {
+        std::vector<std::uint64_t> sub;
+        for (std::size_t i = 0; i < latencies_ns.size(); ++i) {
+            if (static_cast<std::size_t>(kinds[i]) == k) sub.push_back(latencies_ns[i]);
+        }
+        std::sort(sub.begin(), sub.end());
+        std::printf("%-10s %10zu %8.0f %8.0f %8.0f %8.0f %10llu\n", kOpKindNames[k], sub.size(),
+                    percentile(sub, 0.50), percentile(sub, 0.90), percentile(sub, 0.99), percentile(sub, 0.999),
+                    static_cast<unsigned long long>(sub.empty() ? 0 : sub.back()));
+    }
+    std::printf("\nRSS before timed loop: %.1f MB\n", rss_before / (1024.0 * 1024.0));
     std::printf("RSS after timed loop:  %.1f MB\n", rss_after / (1024.0 * 1024.0));
     std::printf("events: accepted=%llu rejected=%llu trades=%llu canceled=%llu replaced=%llu\n",
                  static_cast<unsigned long long>(listener.accepted),
@@ -277,14 +404,28 @@ int main(int argc, char** argv) {
                  static_cast<unsigned long long>(listener.trades),
                  static_cast<unsigned long long>(listener.canceled),
                  static_cast<unsigned long long>(listener.replaced));
+    std::printf("rejects by reason:");
+    for (std::size_t r = 0; r < kRejectReasons; ++r) {
+        if (listener.rejects[r] != 0) {
+            std::printf(" %zu=%llu", r, static_cast<unsigned long long>(listener.rejects[r]));
+        }
+    }
+    std::printf("%s\n", listener.rejected == 0 ? " none" : "");
     // Machine-readable summary (key=value); tools/bench_env.sh aggregates it.
     std::printf("RESULT ops=%zu ops_per_sec=%.0f p50_ns=%.0f p90_ns=%.0f p99_ns=%.0f p999_ns=%.0f max_ns=%llu"
-                " rss_mb=%.1f\n",
+                " rss_mb=%.1f timer_ns=%.0f\n",
                 sorted.size(), throughput, percentile(sorted, 0.50), percentile(sorted, 0.90),
                 percentile(sorted, 0.99), percentile(sorted, 0.999), static_cast<unsigned long long>(max_ns),
-                rss_after / (1024.0 * 1024.0));
+                rss_after / (1024.0 * 1024.0), timer_ns);
 
     xmatch_destroy(engine);
+    // Exact tracking: cancel/replace only target open orders.
+    const auto unknown = listener.rejects[static_cast<std::size_t>(RejectReason::kUnknownOrder)];
+    if (unknown != 0) {
+        std::fprintf(stderr, "%llu kUnknownOrder rejects: open-order tracking is wrong\n",
+                     static_cast<unsigned long long>(unknown));
+        return 1;
+    }
     if (failed_calls != 0) {
         // Any non-kOk call invalidates the numbers.
         std::fprintf(stderr, "%llu calls did not return ApiCallStatus::kOk\n",

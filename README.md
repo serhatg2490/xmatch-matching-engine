@@ -7,8 +7,8 @@ behind three `extern "C"` factory functions, so a host can link it or
 is no plain C API.
 
 `submit`/`cancel`/`replace` do no heap allocation, syscalls, logging or
-exception handling. On a laptop-class x86-64 core they run at a ~229 ns
-median, p99.9 under 1 µs, ~2.67M ops/sec. See [`BENCHMARK.md`](BENCHMARK.md)
+exception handling. On a laptop-class x86-64 core they run at a ~241 ns
+median, p99.9 under 1 µs, ~2.25M ops/sec. See [`BENCHMARK.md`](BENCHMARK.md)
 for the method and numbers, and [`DESIGN.md`](DESIGN.md) for the data
 structures.
 

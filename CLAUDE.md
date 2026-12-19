@@ -68,7 +68,7 @@ Binaries get a build-tree RUNPATH, so `./build/engine_api_tests` resolves the `.
 `LD_LIBRARY_PATH`.
 
 `configure(instruments, count, max_orders)` reserves `max_orders` pool slots plus the id
-index up front (48 B pool + 23–46 B index per order, depending on power-of-two rounding). The bench passes `warmup_ops + num_ops` (10.5M by default, ~900 MB RSS);
+index up front (48 B pool + 23–46 B index per order, depending on power-of-two rounding). The bench passes `warmup_ops + num_ops` (10.5M by default, ~1 GB RSS with the bench's buffers);
 tests pass `kTestMaxOrders` (2^16, a few MB). That is by design (no hot-path allocation),
 not a leak.
 

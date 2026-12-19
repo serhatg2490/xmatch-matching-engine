@@ -123,7 +123,7 @@ before touching any member, so a failure leaves the map intact.
 - Total = orders + Σ instruments. No global cap: an allocation failure
   returns `kOutOfMemory`.
 - Bench (10.5M orders, 120 instruments): pool 481 MB + index 256 MB of
-  ~899 MB RSS.
+  ~1028 MB RSS (the rest is the bench's own buffers).
 
 ## Rejected alternatives
 
