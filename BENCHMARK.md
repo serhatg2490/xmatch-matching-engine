@@ -7,7 +7,8 @@
 - OS: Linux 7.0 (Ubuntu 24.04 userspace), GCC 13.3, `-O3 -DNDEBUG`, C++23.
 - A shared development machine, not an isolated benchmark box: no
   `isolcpus`/`nohz_full`, no real-time scheduling, frequency scaling on.
-  Runs are pinned with `taskset -c 4`. This mainly affects the `max` column.
+  Runs are pinned with `taskset -c 4`. This mainly affects the `max` and
+  `p99.9` columns.
 
 ## Method
 
