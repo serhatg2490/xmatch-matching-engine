@@ -77,6 +77,21 @@ timed loop only, generator and tracking included:
 Per run: 0 page faults, 0 migrations, 43–58 context switches. p99.9 stayed at
 804–907 ns in all 20 runs.
 
+## Flame graph
+
+[`bench/flame.svg`](bench/flame.svg): timed loop, seed 42, inlined frames
+split (`perf_record.sh -G -I`, `-g` build). Share of cycles:
+
+| | share |
+|---|---|
+| engine (`submit`/`cancel`/`replace`) | 64.8% |
+| of which `FlatHashMap` | 42.3% |
+| bench: open-order tracking | 14.1% |
+| bench: generator and loop | 15.1% |
+| timer (`steady_clock::now`) | 6.0% |
+
+![flame graph](bench/flame.svg)
+
 ## Interpretation
 
 - **p50–p99 are stable** across seeds and runs: ~241 ns median, ~2.25M ops/s.
@@ -121,6 +136,8 @@ tools/perf/perf_record.sh -g lbr -- 10000000 120 500000 42 # needs <= 2
   instructions, cache, branch, page faults, context switches, migrations);
   writes `perf-stat.csv` (`;`-separated).
 - `perf_record.sh`: pinned `perf record`; writes `perf.data` and a per-symbol
-  summary `report.txt`.
+  summary `report.txt`. `-G` adds `flame.svg` (LBR call graphs, Brendan
+  Gregg's FlameGraph scripts via `$FLAMEGRAPH_DIR`); `-I` splits inlined
+  frames, which needs a build with `-DCMAKE_CXX_FLAGS=-g`.
 - Both count only the timed loop (the bench toggles perf through
   `--control` fifos) and write to `bench-results/<utc>-<sha>-perf{stat,record}/`.

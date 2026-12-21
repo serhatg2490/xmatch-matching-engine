@@ -173,7 +173,7 @@ and RSS. Pin it to an idle core. `tools/bench_env.sh check` reports whether the
 machine is set up for stable numbers; `tools/bench_env.sh run -n 5 -- <args>`
 repeats pinned runs and saves per-run results, a median/spread summary and the
 environment metadata (see [`BENCHMARK.md`](BENCHMARK.md)). `tools/perf/`
-wraps `perf stat` and `perf record` for the same pinned run.
+wraps `perf stat`, `perf record` and flame graphs for the same pinned run.
 
 ## Layout
 
@@ -185,7 +185,7 @@ tests/            GoogleTest suites
 bench/            latency/throughput benchmark
 fuzz/             libFuzzer target and seed corpus
 tools/            bench_env.sh: environment check and repeated pinned bench runs;
-                  perf/: perf stat and perf record wrappers
+                  perf/: perf stat, perf record and flame graph wrappers
 ```
 
 ## Tools

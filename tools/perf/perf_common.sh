@@ -16,6 +16,25 @@ EOF
     fi
 }
 
+# Sets FG_COLLAPSE/FG_RENDER from $FLAMEGRAPH_DIR or PATH; exits with a fix hint.
+flamegraph_preflight() {
+    local dir=${FLAMEGRAPH_DIR:-}
+    if [[ -n $dir ]]; then
+        FG_COLLAPSE=$dir/stackcollapse-perf.pl FG_RENDER=$dir/flamegraph.pl
+    else
+        FG_COLLAPSE=$(command -v stackcollapse-perf.pl || true)
+        FG_RENDER=$(command -v flamegraph.pl || true)
+    fi
+    if [[ ! -x $FG_COLLAPSE || ! -x $FG_RENDER ]]; then
+        cat >&2 <<'EOF'
+FlameGraph scripts not found (stackcollapse-perf.pl, flamegraph.pl).
+fix: git clone https://github.com/brendangregg/FlameGraph ~/FlameGraph
+     export FLAMEGRAPH_DIR=~/FlameGraph
+EOF
+        exit 1
+    fi
+}
+
 # Sets PERF_WINDOW: counting starts disabled; the bench enables it around its
 # timed loop through two fifos in DIR (removed on exit).
 perf_window_setup() {
