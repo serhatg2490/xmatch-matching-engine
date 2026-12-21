@@ -136,7 +136,8 @@ tools/perf/perf_record.sh -g lbr -- 10000000 120 500000 42 # needs <= 2
   instructions, cache, branch, page faults, context switches, migrations);
   writes `perf-stat.csv` (`;`-separated).
 - `perf_record.sh`: pinned `perf record`; writes `perf.data` and a per-symbol
-  summary `report.txt`. `-G` adds `flame.svg` (LBR call graphs, Brendan
+  summary `report.txt`. `-e` samples another event than cycles (e.g.
+  `cpu_core/LLC-load-misses/pp`). `-G` adds `flame.svg` (LBR call graphs, Brendan
   Gregg's FlameGraph scripts via `$FLAMEGRAPH_DIR`); `-I` splits inlined
   frames, which needs a build with `-DCMAKE_CXX_FLAGS=-g`.
 - Both count only the timed loop (the bench toggles perf through
