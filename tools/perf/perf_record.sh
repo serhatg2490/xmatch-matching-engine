@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Sampling profile of the bench: pinned perf record, per-symbol summary.
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: tools/perf/perf_record.sh [-c CORE] [-F FREQ] [-g fp|dwarf|lbr] [-b BENCH] [-o OUTDIR] [-- BENCH_ARGS...]
+
+Runs BENCH pinned to CORE under `perf record` and writes perf.data plus a
+flat per-symbol self-time summary (report.txt) to OUTDIR. -g adds call
+graphs; Release builds have no frame pointers, so prefer dwarf or lbr.
+Samples cover the whole process, setup and warm-up included.
+
+Defaults: CORE=4  FREQ=4000  no call graph  BENCH=build/engine_bench  OUTDIR=bench-results/<utc>-<sha>-perfrecord
+EOF
+}
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+source "$HERE/perf_common.sh"
+
+CORE=4
+FREQ=4000
+CALLGRAPH=""
+BENCH=build/engine_bench
+OUTDIR=""
+while getopts "c:F:g:b:o:h" opt; do
+    case $opt in
+        c) CORE=$OPTARG ;;
+        F) FREQ=$OPTARG ;;
+        g) CALLGRAPH=$OPTARG ;;
+        b) BENCH=$OPTARG ;;
+        o) OUTDIR=$OPTARG ;;
+        *) usage; exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[[ ${1:-} == "--" ]] && shift
+
+perf_preflight "$BENCH" 2
+OUTDIR=${OUTDIR:-$(default_outdir perfrecord)}
+mkdir -p "$OUTDIR"
+
+record=(perf record -F "$FREQ" -o "$OUTDIR/perf.data")
+[[ -n $CALLGRAPH ]] && record+=(--call-graph "$CALLGRAPH")
+taskset -c "$CORE" "${record[@]}" -- "$BENCH" "$@" | tee "$OUTDIR/bench.txt"
+
+perf report -i "$OUTDIR/perf.data" --stdio --no-children -s dso,symbol --percent-limit 0.5 \
+    >"$OUTDIR/report.txt" 2>/dev/null
+grep -v '^#' "$OUTDIR/report.txt" | grep -v '^$' | head -30 | cut -c1-150
+echo "results: $OUTDIR"

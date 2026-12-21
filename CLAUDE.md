@@ -34,6 +34,8 @@ ctest --test-dir build    # both binaries via gtest_discover_tests
 taskset -c <idle-core> ./build/engine_bench   # pin for meaningful latency numbers
 tools/bench_env.sh check                     # warns: battery, E-core, busy core/SMT sibling; reports governor/turbo
 tools/bench_env.sh run -n 5 -- 10000000 120 500000 42   # pinned repeats -> bench-results/<utc>-<sha>/
+tools/perf/perf_stat.sh -r 3 -- <bench args>   # pinned perf stat, CSV; perf_event_paranoid <= 1
+tools/perf/perf_record.sh -g lbr -- <bench args>   # pinned perf record + per-symbol report.txt; <= 2
 ```
 
 Library only build (no network requirement, no GoogleTest):

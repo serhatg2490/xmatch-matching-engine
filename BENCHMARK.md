@@ -92,4 +92,19 @@ tools/bench_env.sh run -n 3 -- 10000000 120 500000 42
 
 The table above was produced this way on the machine's defaults (`powersave`,
 turbo on). Runs within a seed differed by ~2% at p50; p99.9 occasionally
-jumped to ~2.5 µs under desktop load on the SMT sibling.
+jumped to 2.5–6 µs (see Interpretation).
+
+## Profiling
+
+```sh
+tools/perf/perf_stat.sh -r 3 -- 10000000 120 500000 42    # needs perf_event_paranoid <= 1
+tools/perf/perf_record.sh -g lbr -- 10000000 120 500000 42 # needs <= 2
+```
+
+- `perf_stat.sh`: pinned `perf stat` over a fixed P-core event list (cycles,
+  instructions, cache, branch, page faults, context switches, migrations);
+  writes `perf-stat.csv` (`;`-separated).
+- `perf_record.sh`: pinned `perf record`; writes `perf.data` and a per-symbol
+  summary `report.txt`.
+- Both count the whole process, setup and warm-up included, and write to
+  `bench-results/<utc>-<sha>-perf{stat,record}/`.
