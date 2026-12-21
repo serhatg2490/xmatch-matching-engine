@@ -8,8 +8,8 @@ Usage: tools/perf/perf_stat.sh [-c CORE] [-r REPEAT] [-b BENCH] [-o OUTDIR] [-- 
 
 Runs BENCH pinned to CORE under `perf stat -r REPEAT` with a fixed P-core
 event list. Saves counters (perf-stat.csv, `;`-separated), the bench output
-(bench.txt) and the environment check (env.txt) in OUTDIR. Counts cover the
-whole process, setup and warm-up included.
+(bench.txt) and the environment check (env.txt) in OUTDIR. Counts cover only
+the bench's timed loop (generator and tracking included).
 
 Defaults: CORE=4  REPEAT=3  BENCH=build/engine_bench  OUTDIR=bench-results/<utc>-<sha>-perfstat
 EOF
@@ -47,10 +47,11 @@ perf_preflight "$BENCH" 1
 OUTDIR=${OUTDIR:-$(default_outdir perfstat)}
 mkdir -p "$OUTDIR"
 "$HERE/../bench_env.sh" check -c "$CORE" | tee "$OUTDIR/env.txt" || true
+perf_window_setup "$OUTDIR"
 
 events=$(IFS=,; echo "${EVENTS[*]}")
-taskset -c "$CORE" perf stat -x ';' -r "$REPEAT" -e "$events" -o "$OUTDIR/perf-stat.csv" \
-    -- "$BENCH" "$@" | tee "$OUTDIR/bench.txt"
+taskset -c "$CORE" perf stat "${PERF_WINDOW[@]}" -x ';' -r "$REPEAT" -e "$events" \
+    -o "$OUTDIR/perf-stat.csv" -- "$BENCH" "$@" | tee "$OUTDIR/bench.txt"
 
 echo
 cat "$OUTDIR/perf-stat.csv"

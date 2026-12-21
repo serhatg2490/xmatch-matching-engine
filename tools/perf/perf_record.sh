@@ -9,7 +9,7 @@ Usage: tools/perf/perf_record.sh [-c CORE] [-F FREQ] [-g fp|dwarf|lbr] [-b BENCH
 Runs BENCH pinned to CORE under `perf record` and writes perf.data plus a
 flat per-symbol self-time summary (report.txt) to OUTDIR. -g adds call
 graphs; Release builds have no frame pointers, so prefer dwarf or lbr.
-Samples cover the whole process, setup and warm-up included.
+Samples cover only the bench's timed loop (generator and tracking included).
 
 Defaults: CORE=4  FREQ=4000  no call graph  BENCH=build/engine_bench  OUTDIR=bench-results/<utc>-<sha>-perfrecord
 EOF
@@ -39,8 +39,9 @@ shift $((OPTIND - 1))
 perf_preflight "$BENCH" 2
 OUTDIR=${OUTDIR:-$(default_outdir perfrecord)}
 mkdir -p "$OUTDIR"
+perf_window_setup "$OUTDIR"
 
-record=(perf record -F "$FREQ" -o "$OUTDIR/perf.data")
+record=(perf record "${PERF_WINDOW[@]}" -F "$FREQ" -o "$OUTDIR/perf.data")
 [[ -n $CALLGRAPH ]] && record+=(--call-graph "$CALLGRAPH")
 taskset -c "$CORE" "${record[@]}" -- "$BENCH" "$@" | tee "$OUTDIR/bench.txt"
 

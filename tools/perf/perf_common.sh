@@ -16,6 +16,16 @@ EOF
     fi
 }
 
+# Sets PERF_WINDOW: counting starts disabled; the bench enables it around its
+# timed loop through two fifos in DIR (removed on exit).
+perf_window_setup() {
+    local dir=$1
+    export XMATCH_PERF_CTL=$dir/perf-ctl.fifo XMATCH_PERF_ACK=$dir/perf-ack.fifo
+    mkfifo "$XMATCH_PERF_CTL" "$XMATCH_PERF_ACK"
+    trap 'rm -f "$XMATCH_PERF_CTL" "$XMATCH_PERF_ACK"' EXIT
+    PERF_WINDOW=(-D -1 --control "fifo:$XMATCH_PERF_CTL,$XMATCH_PERF_ACK")
+}
+
 # bench-results/<utc>-<sha>-<suffix>
 default_outdir() {
     printf 'bench-results/%s-%s-%s' "$(date -u +%Y%m%dT%H%M%SZ)" \

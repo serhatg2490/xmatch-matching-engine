@@ -61,6 +61,22 @@ every sample, not subtracted.
 - Event mix (seed 42, warm-up included): 6.81M accepted, 16.5K rejected (all
   `kInvalidPriceTick`), 2.08M trades, 2.63M canceled, 1.05M replaced.
 
+## Hardware counters
+
+`tools/perf/perf_stat.sh -r 1`, 20 runs (seed 42), median. Counted over the
+timed loop only, generator and tracking included:
+
+| per timed op | median | range (20 runs) |
+|---|---|---|
+| cycles | 1,926 (4.47 GHz) | 1,887–1,938 |
+| instructions | 1,031 (IPC 0.54) | IPC 0.53–0.55 |
+| L1d load misses | 11.3 | 11.3–11.5 |
+| LLC load misses | 2.16 | 2.14–2.22 |
+| branch misses | 2.53 (1.8% of 142 branches) | 2.52–2.53 |
+
+Per run: 0 page faults, 0 migrations, 43–58 context switches. p99.9 stayed at
+804–907 ns in all 20 runs.
+
 ## Interpretation
 
 - **p50–p99 are stable** across seeds and runs: ~241 ns median, ~2.25M ops/s.
@@ -106,5 +122,5 @@ tools/perf/perf_record.sh -g lbr -- 10000000 120 500000 42 # needs <= 2
   writes `perf-stat.csv` (`;`-separated).
 - `perf_record.sh`: pinned `perf record`; writes `perf.data` and a per-symbol
   summary `report.txt`.
-- Both count the whole process, setup and warm-up included, and write to
-  `bench-results/<utc>-<sha>-perf{stat,record}/`.
+- Both count only the timed loop (the bench toggles perf through
+  `--control` fifos) and write to `bench-results/<utc>-<sha>-perf{stat,record}/`.

@@ -13,6 +13,9 @@
 #include <string>
 #include <vector>
 
+#include <fcntl.h>
+#include <unistd.h>
+
 #include "xmatch/matching_engine_api.hpp"
 #include "engine/tick_table.hpp"
 
@@ -145,6 +148,45 @@ double timer_overhead_ns() {
     std::sort(s.begin(), s.end());
     return static_cast<double>(s[s.size() / 2]);
 }
+
+// perf --control fifo pair from tools/perf; limits counting to the timed loop.
+class PerfControl {
+public:
+    PerfControl() {
+        const char* ctl = std::getenv("XMATCH_PERF_CTL");
+        const char* ack = std::getenv("XMATCH_PERF_ACK");
+        if (!ctl || !ack) return;
+        ctl_ = ::open(ctl, O_WRONLY | O_CLOEXEC);
+        ack_ = ::open(ack, O_RDONLY | O_CLOEXEC);
+        if (ctl_ < 0 || ack_ < 0) {
+            std::fprintf(stderr, "cannot open perf control fifos\n");
+            std::exit(1);
+        }
+    }
+    ~PerfControl() {
+        if (ctl_ >= 0) ::close(ctl_);
+        if (ack_ >= 0) ::close(ack_);
+    }
+    PerfControl(const PerfControl&) = delete;
+    PerfControl& operator=(const PerfControl&) = delete;
+
+    void enable() { send("enable\n"); }
+    void disable() { send("disable\n"); }
+
+private:
+    // Blocks until perf acks, so the switch happens exactly here.
+    void send(const char* cmd) {
+        if (ctl_ < 0) return;
+        char ack[8];
+        if (::write(ctl_, cmd, std::strlen(cmd)) < 0 || ::read(ack_, ack, sizeof ack) <= 0) {
+            std::fprintf(stderr, "perf control: %s failed\n", cmd);
+            std::exit(1);
+        }
+    }
+
+    int ctl_ = -1;
+    int ack_ = -1;
+};
 
 std::size_t current_rss_bytes() {
     std::ifstream f("/proc/self/status");
@@ -363,10 +405,13 @@ int main(int argc, char** argv) {
     const double timer_ns = timer_overhead_ns();
     for (std::uint64_t i = 0; i < args.warmup_ops; ++i) run_one(false);
 
+    PerfControl perf;
     std::size_t rss_before = current_rss_bytes();
+    perf.enable();
     auto wall_start = std::chrono::steady_clock::now();
     for (std::uint64_t i = 0; i < args.num_ops; ++i) run_one(true);
     auto wall_end = std::chrono::steady_clock::now();
+    perf.disable();
     std::size_t rss_after = current_rss_bytes();
 
     double wall_seconds = std::chrono::duration<double>(wall_end - wall_start).count();
