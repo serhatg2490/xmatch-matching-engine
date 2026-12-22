@@ -26,14 +26,16 @@ cmake --build build -j
 
 ./build/engine_api_tests    # public-API suite (links the .so)
 ./build/engine_internal_tests    # detail:: building blocks (links the core)
+./build/engine_alloc_tests    # no allocation on order entry (replaced operator new; not under sanitizers)
 ./build/engine_api_tests --gtest_filter='CancelReplaceTest.*'   # one suite
 ./build/engine_api_tests --gtest_filter='SessionScenario.*'    # one test
-ctest --test-dir build    # both binaries via gtest_discover_tests
+ctest --test-dir build    # all test binaries via gtest_discover_tests
 
 ./build/engine_bench [num_ops] [num_instruments] [warmup_ops] [seed]   # defaults 10000000 120 500000 42
 taskset -c <idle-core> ./build/engine_bench   # pin for meaningful latency numbers
 tools/bench_env.sh check                     # warns: battery, E-core, busy core/SMT sibling; reports governor/turbo
 tools/bench_env.sh run -n 5 -- 10000000 120 500000 42   # pinned repeats -> bench-results/<utc>-<sha>/
+tools/strace_loop.sh -- <bench args>   # syscalls inside the timed loop (expect 0; exits 1 otherwise)
 tools/perf/perf_stat.sh -r 3 -- <bench args>   # pinned perf stat, CSV; perf_event_paranoid <= 1
 tools/perf/perf_record.sh -g lbr -- <bench args>   # pinned perf record + per-symbol report.txt; <= 2
 tools/perf/perf_record.sh -G -I -b <build-with-g>/engine_bench -- <bench args>   # + flame.svg; FLAMEGRAPH_DIR=FlameGraph clone; -e EVENT samples e.g. cpu_core/LLC-load-misses/pp
@@ -208,6 +210,12 @@ the fuzzer includes them. A broken model invariant throws (`model_bug`), failing
 FIFO links, id index; a full pool scan every 512 ops) through the read-only
 `Engine::pool()/books()` and `OrderBook::level_count()/level_marked()` accessors. It catches
 book corruption at the op that causes it, before it surfaces as a wrong event or a hang.
+
+`test_no_allocation.cpp` is its own binary, `engine_alloc_tests` (links the `.so`): it
+replaces every global `operator new`, counts only while an engine call runs, and asserts 0
+over a flow that hits every reject reason; a sanity test checks that `configure()` does
+count (the `.so`'s `new` binds to the replacement). Its listener only counts — recording
+events would allocate inside the window. CMake skips it when `ENGINE_SANITIZER` is set.
 
 ## Scope
 

@@ -149,6 +149,13 @@ if(ENGINE_BUILD_TESTS)
   )
   target_link_libraries(engine_internal_tests PRIVATE matching_engine_core gtest_main)
   gtest_discover_tests(engine_internal_tests)
+
+  # Replaces global operator new: own binary; sanitizers replace it too.
+  if(NOT ENGINE_SANITIZER)
+    add_executable(engine_alloc_tests tests/test_no_allocation.cpp)
+    target_link_libraries(engine_alloc_tests PRIVATE matching_engine gtest_main)
+    gtest_discover_tests(engine_alloc_tests)
+  endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -175,7 +182,7 @@ endif()
 
 # -Werror on xmatch's own targets only, not GoogleTest.
 if(ENGINE_WERROR)
-  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_bench api_header_cxx20 engine_fuzz)
+  foreach(t matching_engine_core matching_engine engine_api_tests engine_internal_tests engine_alloc_tests engine_bench api_header_cxx20 engine_fuzz)
     if(TARGET ${t})
       target_compile_options(${t} PRIVATE -Werror)
     endif()

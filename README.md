@@ -114,7 +114,8 @@ xmatch_destroy(engine);
 ```sh
 ./build/engine_api_tests       # public API, through libmatching_engine.so
 ./build/engine_internal_tests  # internal building blocks
-ctest --test-dir build         # both
+./build/engine_alloc_tests     # no heap allocation on order entry
+ctest --test-dir build         # all
 ```
 
 They cover an end-to-end session asserted event for event, configuration
@@ -124,7 +125,9 @@ listeners that call back into the engine, and the internal building blocks.
 A randomized differential test also replays seeded order flow (valid and
 invalid) through the engine and a simple reference model, comparing every
 event and the top of book after each call; an internal variant also checks the
-book's structural invariants after every call.
+book's structural invariants after every call. `engine_alloc_tests` replaces
+global `operator new` and asserts that no `submit`/`cancel`/`replace` call
+allocates (not built under sanitizers, which replace it too).
 
 Sanitizer builds (`address`, `undefined` or `thread`; every target, GoogleTest
 included, is instrumented and any UB report is fatal):
@@ -185,7 +188,8 @@ tests/            GoogleTest suites
 bench/            latency/throughput benchmark
 fuzz/             libFuzzer target and seed corpus
 tools/            bench_env.sh: environment check and repeated pinned bench runs;
-                  perf/: perf stat, perf record and flame graph wrappers
+                  perf/: perf stat, perf record and flame graph wrappers;
+                  strace_loop.sh: syscalls inside the bench's timed loop
 ```
 
 ## Tools

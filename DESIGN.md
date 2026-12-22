@@ -110,7 +110,9 @@ before touching any member, so a failure leaves the map intact.
 - `Level` is 16 bytes (`static_assert`ed); there are two arrays per
   instrument.
 - `configure()` does all large allocations: pool, id index, and each book's
-  level and bitmap arrays.
+  level and bitmap arrays. `engine_alloc_tests` checks that order entry
+  allocates nothing; `tools/strace_loop.sh` that the bench's timed loop makes
+  no syscall.
 - `replace_in_place` splices the new slot into the old slot's exact list
   position, so a same-price size reduction never disturbs FIFO order.
 

@@ -75,7 +75,8 @@ timed loop only, generator and tracking included:
 | branch misses | 2.53 (1.8% of 142 branches) | 2.52–2.53 |
 
 Per run: 0 page faults, 0 migrations, 43–58 context switches. p99.9 stayed at
-804–907 ns in all 20 runs.
+804–907 ns in all 20 runs. `tools/strace_loop.sh` (10M ops): 0 syscalls in the
+timed loop.
 
 ## Flame graph
 
