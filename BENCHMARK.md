@@ -78,6 +78,23 @@ Per run: 0 page faults, 0 migrations, 43–58 context switches. p99.9 stayed at
 804–907 ns in all 20 runs. `tools/strace_loop.sh` (10M ops): 0 syscalls in the
 timed loop.
 
+## Memory loads
+
+`tools/perf/perf_mem.sh` (seed 42, `-g` build): loads slower than 30 cycles
+in the timed loop, PEBS-sampled, latency-weighted:
+
+| loaded from | share | source |
+|---|---|---|
+| id index slot (`FlatHashMap`) | 36% | `occupied`/`key` check in `find` |
+| the order's pool record | 41% | `is_open`, `instrument_id`, `open_qty`, `side`, `level_index` |
+| FIFO neighbour's record | 5% | unlink in `remove_resting` |
+| bench (tracking, generator) | 15% | |
+
+By level: 44% RAM, 55% LFB (a line already in flight), ~1% L1–L3. Mean
+latency of these loads ~680 cycles (~150 ns). `instrument_id` is booked on
+`find_book` (`engine.cpp:100`) by inlining; the instruction is the record's
+`instrument_id` load.
+
 ## Flame graph
 
 [`bench/flame.svg`](bench/flame.svg): timed loop, seed 42, inlined frames
@@ -131,6 +148,7 @@ jumped to 2.5–6 µs (see Interpretation).
 ```sh
 tools/perf/perf_stat.sh -r 3 -- 10000000 120 500000 42    # needs perf_event_paranoid <= 1
 tools/perf/perf_record.sh -g lbr -- 10000000 120 500000 42 # needs <= 2
+tools/perf/perf_mem.sh -b <build-with-g>/engine_bench -- 10000000 120 500000 42  # needs <= 1
 ```
 
 - `perf_stat.sh`: pinned `perf stat` over a fixed P-core event list (cycles,
@@ -141,5 +159,8 @@ tools/perf/perf_record.sh -g lbr -- 10000000 120 500000 42 # needs <= 2
   `cpu_core/LLC-load-misses/pp`). `-G` adds `flame.svg` (LBR call graphs, Brendan
   Gregg's FlameGraph scripts via `$FLAMEGRAPH_DIR`); `-I` splits inlined
   frames, which needs a build with `-DCMAKE_CXX_FLAGS=-g`.
-- Both count only the timed loop (the bench toggles perf through
-  `--control` fifos) and write to `bench-results/<utc>-<sha>-perf{stat,record}/`.
+- `perf_mem.sh`: pinned PEBS load sampling (`cpu_core/mem-loads`, `ldlat` 30);
+  writes shares by source line, file and memory level. Needs a `-g` build
+  for source lines.
+- All three count only the timed loop (the bench toggles perf through
+  `--control` fifos) and write to `bench-results/<utc>-<sha>-perf{stat,record,mem}/`.
