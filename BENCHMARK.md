@@ -98,15 +98,16 @@ latency of these loads ~680 cycles (~150 ns). `instrument_id` is booked on
 ## Flame graph
 
 [`bench/flame.svg`](bench/flame.svg): timed loop, seed 42, inlined frames
-split (`perf_record.sh -G -I`, `-g` build). Share of cycles:
+split, frame names shortened (`perf_record.sh -G`, `-g` build). Share of
+cycles:
 
 | | share |
 |---|---|
-| engine (`submit`/`cancel`/`replace`) | 64.8% |
-| of which `FlatHashMap` | 42.3% |
-| bench: open-order tracking | 14.1% |
-| bench: generator and loop | 15.1% |
-| timer (`steady_clock::now`) | 6.0% |
+| engine (`submit`/`cancel`/`replace`) | 63.4% |
+| of which `FlatHashMap` | 41.8% |
+| bench: open-order tracking | 14.4% |
+| bench: generator and loop | 15.4% |
+| timer (`steady_clock::now`) | 6.9% |
 
 ![flame graph](bench/flame.svg)
 
@@ -157,8 +158,8 @@ tools/perf/perf_mem.sh -b <build-with-g>/engine_bench -- 10000000 120 500000 42 
 - `perf_record.sh`: pinned `perf record`; writes `perf.data` and a per-symbol
   summary `report.txt`. `-e` samples another event than cycles (e.g.
   `cpu_core/LLC-load-misses/pp`). `-G` adds `flame.svg` (LBR call graphs, Brendan
-  Gregg's FlameGraph scripts via `$FLAMEGRAPH_DIR`); `-I` splits inlined
-  frames, which needs a build with `-DCMAKE_CXX_FLAGS=-g`.
+  Gregg's FlameGraph scripts via `$FLAMEGRAPH_DIR`); inlined functions get
+  their own frames on a build with `-DCMAKE_CXX_FLAGS=-g`.
 - `perf_mem.sh`: pinned PEBS load sampling (`cpu_core/mem-loads`, `ldlat` 30);
   writes shares by source line, file and memory level. Needs a `-g` build
   for source lines.

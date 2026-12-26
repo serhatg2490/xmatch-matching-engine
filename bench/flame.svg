@@ -1,6 +1,6 @@
 <?xml version="1.0" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg version="1.1" width="1200" height="374" onload="init(evt)" viewBox="0 0 1200 374" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<svg version="1.1" width="1200" height="209" onload="init(evt)" viewBox="0 0 1200 209" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
 <!-- NOTES:  -->
 <defs>
@@ -10,11 +10,11 @@
 	</linearGradient>
 </defs>
 <style type="text/css">
-	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	text { font-family:Verdana; font-size:11px; fill:rgb(0,0,0); }
 	#search, #ignorecase { opacity:0.1; cursor:pointer; }
 	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
 	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
-	#title { text-anchor:middle; font-size:17px}
+	#title { text-anchor:middle; font-size:16px}
 	#unzoom { cursor:pointer; }
 	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
 	.hide { display:none; }
@@ -162,7 +162,7 @@
 		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
 
 		// Smaller than this size won't fit anything
-		if (w < 2 * 12 * 0.59) {
+		if (w < 2 * 11 * 0.59) {
 			t.textContent = "";
 			return;
 		}
@@ -422,997 +422,133 @@
 	}
 ]]>
 </script>
-<rect x="0.0" y="0" width="1200.0" height="374.0" fill="url(#background)"  />
-<text id="title" x="600.00" y="24" >engine_bench 10000000 120 500000 42</text>
-<text id="details" x="10.00" y="357" > </text>
-<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
-<text id="search" x="1090.00" y="24" >Search</text>
-<text id="ignorecase" x="1174.00" y="24" >ic</text>
-<text id="matched" x="1090.00" y="357" > </text>
+<rect x="0.0" y="0" width="1200.0" height="209.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="22" >engine_bench 10000000 120 500000 42 (cycles)</text>
+<text id="details" x="10.00" y="193" > </text>
+<text id="unzoom" x="10.00" y="22" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="22" >Search</text>
+<text id="ignorecase" x="1174.00" y="22" >ic</text>
+<text id="matched" x="1090.00" y="193" > </text>
 <g id="frames">
 <g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::get (6,352,028 samples, 0.03%)</title><rect x="766.7" y="133" width="0.4" height="15.0" fill="rgb(237,146,35)" rx="2" ry="2" />
-<text  x="769.67" y="143.5" ></text>
+<title>uniform_int_distribution::operator (616,239,092 samples, 3.18%)</title><rect x="132.7" y="98" width="37.5" height="15.0" fill="rgb(241,145,39)" rx="2" ry="2" />
+<text  x="135.68" y="108.5" >uni..</text>
 </g>
 <g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="53" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="63.5" ></text>
+<title>cancel (4,208,269,307 samples, 21.71%)</title><rect x="344.7" y="82" width="256.2" height="15.0" fill="rgb(236,106,34)" rx="2" ry="2" />
+<text  x="347.72" y="92.5" >cancel</text>
 </g>
 <g >
-<title>xmatch::detail::Engine::do_submit (11,764,339 samples, 0.06%)</title><rect x="735.4" y="181" width="0.7" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="738.38" y="191.5" ></text>
+<title>min (227,690,960 samples, 1.17%)</title><rect x="1160.7" y="34" width="13.9" height="15.0" fill="rgb(247,121,46)" rx="2" ry="2" />
+<text  x="1163.72" y="44.5" ></text>
 </g>
 <g >
-<title>std::chrono::_V2::steady_clock::now (22,658,039 samples, 0.12%)</title><rect x="1175.9" y="229" width="1.4" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
-<text  x="1178.88" y="239.5" ></text>
+<title>FlatHashMap::contains (5,148,715,419 samples, 26.56%)</title><rect x="817.9" y="50" width="313.4" height="15.0" fill="rgb(240,181,38)" rx="2" ry="2" />
+<text  x="820.91" y="60.5" >FlatHashMap::contains</text>
 </g>
 <g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (117,699,037 samples, 0.61%)</title><rect x="330.8" y="245" width="7.1" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="333.80" y="255.5" ></text>
+<title>FlatHashMap::find (793,681,494 samples, 4.09%)</title><rect x="658.7" y="50" width="48.3" height="15.0" fill="rgb(248,181,48)" rx="2" ry="2" />
+<text  x="661.70" y="60.5" >FlatH..</text>
 </g>
 <g >
-<title>xmatch::detail::FlatHashMap::insert_no_grow (23,582,966 samples, 0.12%)</title><rect x="1086.0" y="181" width="1.4" height="15.0" fill="rgb(234,176,31)" rx="2" ry="2" />
-<text  x="1088.97" y="191.5" ></text>
+<title>FlatHashMap::find (1,966,906,953 samples, 10.15%)</title><rect x="459.2" y="50" width="119.7" height="15.0" fill="rgb(248,181,48)" rx="2" ry="2" />
+<text  x="462.21" y="60.5" >FlatHashMap::find</text>
 </g>
 <g >
-<title>xmatch::detail::OrderBook::level_at (6,396,396 samples, 0.03%)</title><rect x="764.1" y="165" width="0.4" height="15.0" fill="rgb(226,176,24)" rx="2" ry="2" />
-<text  x="767.14" y="175.5" ></text>
+<title>do_submit (6,031,078,794 samples, 31.11%)</title><rect x="808.1" y="66" width="367.1" height="15.0" fill="rgb(237,189,35)" rx="2" ry="2" />
+<text  x="811.07" y="76.5" >do_submit</text>
 </g>
 <g >
-<title>end (2,130,755 samples, 0.01%)</title><rect x="203.0" y="229" width="0.1" height="15.0" fill="rgb(251,209,51)" rx="2" ry="2" />
-<text  x="205.97" y="239.5" ></text>
+<title>main (19,377,670,809 samples, 99.96%)</title><rect x="10.0" y="130" width="1179.5" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
+<text  x="13.00" y="140.5" >main</text>
 </g>
 <g >
-<title>construct_at&lt;(anonymous namespace)::Ev, (anonymous namespace)::Ev&gt; (2,172,733 samples, 0.01%)</title><rect x="342.0" y="149" width="0.1" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
-<text  x="344.99" y="159.5" ></text>
+<title>submit (6,231,314,515 samples, 32.14%)</title><rect x="796.9" y="82" width="379.2" height="15.0" fill="rgb(237,148,35)" rx="2" ry="2" />
+<text  x="799.86" y="92.5" >submit</text>
 </g>
 <g >
-<title>xmatch::detail::OrderBook::level_at (8,513,860 samples, 0.04%)</title><rect x="1101.7" y="181" width="0.6" height="15.0" fill="rgb(226,176,24)" rx="2" ry="2" />
-<text  x="1104.74" y="191.5" ></text>
+<title>do_cancel (4,174,101,104 samples, 21.53%)</title><rect x="346.3" y="66" width="254.0" height="15.0" fill="rgb(236,189,34)" rx="2" ry="2" />
+<text  x="349.27" y="76.5" >do_cancel</text>
 </g>
 <g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (34,095,395 samples, 0.18%)</title><rect x="157.1" y="229" width="2.1" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="160.08" y="239.5" ></text>
+<title>uniform_int_distribution::_S_nd (379,678,109 samples, 1.96%)</title><rect x="147.1" y="82" width="23.1" height="15.0" fill="rgb(247,145,46)" rx="2" ry="2" />
+<text  x="150.08" y="92.5" >u..</text>
 </g>
 <g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="53" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="63.5" ></text>
+<title>{lambda} (16,692,259,936 samples, 86.10%)</title><rect x="170.2" y="98" width="1016.0" height="15.0" fill="rgb(233,157,31)" rx="2" ry="2" />
+<text  x="173.19" y="108.5" >{lambda}</text>
 </g>
 <g >
-<title>xmatch::detail::OrderBook::replace_in_place (4,264,829 samples, 0.02%)</title><rect x="717.3" y="181" width="0.2" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="720.25" y="191.5" ></text>
+<title>remove (1,545,078,402 samples, 7.97%)</title><rect x="250.7" y="66" width="94.0" height="15.0" fill="rgb(242,184,41)" rx="2" ry="2" />
+<text  x="253.67" y="76.5" >remove</text>
 </g>
 <g >
-<title>std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;::operator (114,617,474 samples, 0.59%)</title><rect x="1182.1" y="213" width="6.9" height="15.0" fill="rgb(241,146,39)" rx="2" ry="2" />
-<text  x="1185.06" y="223.5" ></text>
+<title>FlatHashMap::find (5,148,715,419 samples, 26.56%)</title><rect x="817.9" y="34" width="313.4" height="15.0" fill="rgb(248,181,48)" rx="2" ry="2" />
+<text  x="820.91" y="44.5" >FlatHashMap::find</text>
 </g>
 <g >
-<title>xmatch::detail::FlatHashMap::assign_existing (5,329,544 samples, 0.03%)</title><rect x="662.2" y="181" width="0.3" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="665.16" y="191.5" ></text>
+<title>mersenne_twister_engine::operator (291,796,059 samples, 1.51%)</title><rect x="152.4" y="66" width="17.8" height="15.0" fill="rgb(241,128,39)" rx="2" ry="2" />
+<text  x="155.43" y="76.5" ></text>
 </g>
 <g >
-<title>xmatch::detail::OrderBook::remove_resting (28,874,903 samples, 0.15%)</title><rect x="764.5" y="165" width="1.8" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="767.52" y="175.5" ></text>
+<title>OrderBook::remove_resting (230,829,144 samples, 1.19%)</title><rect x="578.9" y="50" width="14.1" height="15.0" fill="rgb(243,124,42)" rx="2" ry="2" />
+<text  x="581.93" y="60.5" ></text>
 </g>
 <g >
-<title>xmatch::detail::OrderPool::operator[] (10,694,282 samples, 0.06%)</title><rect x="717.6" y="181" width="0.7" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="720.64" y="191.5" ></text>
+<title>run_one (19,277,048,064 samples, 99.44%)</title><rect x="12.9" y="114" width="1173.3" height="15.0" fill="rgb(251,156,50)" rx="2" ry="2" />
+<text  x="15.86" y="124.5" >run_one</text>
 </g>
 <g >
-<title>xmatch::detail::tick_size (11,791,357 samples, 0.06%)</title><rect x="1096.7" y="149" width="0.7" height="15.0" fill="rgb(245,176,44)" rx="2" ry="2" />
-<text  x="1099.71" y="159.5" ></text>
+<title>[[vdso]] (1,083,474,776 samples, 5.59%)</title><rect x="727.6" y="50" width="66.0" height="15.0" fill="rgb(242,174,40)" rx="2" ry="2" />
+<text  x="730.60" y="60.5" >[[vdso]]</text>
 </g>
 <g >
-<title>main::{lambda (9,641,819 samples, 0.05%)</title><rect x="340.2" y="229" width="0.6" height="15.0" fill="rgb(240,83,38)" rx="2" ry="2" />
-<text  x="343.22" y="239.5" ></text>
+<title>apply (2,781,936,122 samples, 14.35%)</title><rect x="175.4" y="82" width="169.3" height="15.0" fill="rgb(240,150,39)" rx="2" ry="2" />
+<text  x="178.39" y="92.5" >apply</text>
 </g>
 <g >
-<title>__normal_iterator (4,260,904 samples, 0.02%)</title><rect x="202.7" y="213" width="0.3" height="15.0" fill="rgb(241,148,39)" rx="2" ry="2" />
-<text  x="205.71" y="223.5" ></text>
+<title>fill (583,313,169 samples, 3.01%)</title><rect x="214.9" y="66" width="35.5" height="15.0" fill="rgb(224,183,21)" rx="2" ry="2" />
+<text  x="217.91" y="76.5" >fill</text>
 </g>
 <g >
-<title>xmatch::detail::Engine::replace (1,845,704,481 samples, 9.50%)</title><rect x="608.6" y="229" width="112.1" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="611.59" y="239.5" >xmatch::detai..</text>
+<title>all (19,386,298,076 samples, 100%)</title><rect x="10.0" y="162" width="1180.0" height="15.0" fill="rgb(255,230,55)" rx="2" ry="2" />
+<text  x="13.00" y="172.5" ></text>
 </g>
 <g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (35,292,498 samples, 0.18%)</title><rect x="10.8" y="277" width="2.1" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="13.78" y="287.5" ></text>
+<title>find_book (112,446,005 samples, 0.58%)</title><rect x="593.5" y="50" width="6.8" height="15.0" fill="rgb(239,177,38)" rx="2" ry="2" />
+<text  x="596.50" y="60.5" ></text>
 </g>
 <g >
-<title>xmatch::detail::OrderBook::add_resting (6,473,431 samples, 0.03%)</title><rect x="1101.3" y="181" width="0.4" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="1104.35" y="191.5" ></text>
+<title>run_matching (446,438,987 samples, 2.30%)</title><rect x="1148.0" y="50" width="27.2" height="15.0" fill="rgb(243,156,42)" rx="2" ry="2" />
+<text  x="1150.99" y="60.5" >ru..</text>
 </g>
 <g >
-<title>clock_gettime@@GLIBC_2.17 (1,025,614,622 samples, 5.28%)</title><rect x="1112.0" y="229" width="62.3" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
-<text  x="1115.02" y="239.5" >clock_..</text>
+<title>replace (1,836,653,386 samples, 9.47%)</title><rect x="603.7" y="82" width="111.8" height="15.0" fill="rgb(252,175,52)" rx="2" ry="2" />
+<text  x="606.73" y="92.5" >replace</text>
 </g>
 <g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (4,264,396 samples, 0.02%)</title><rect x="1094.0" y="149" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="1096.98" y="159.5" ></text>
+<title>OrderBook::add_resting (140,026,651 samples, 0.72%)</title><rect x="797.7" y="66" width="8.5" height="15.0" fill="rgb(243,124,42)" rx="2" ry="2" />
+<text  x="800.65" y="76.5" ></text>
 </g>
 <g >
-<title>main (15,068,326 samples, 0.08%)</title><rect x="12.9" y="277" width="0.9" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
-<text  x="15.93" y="287.5" ></text>
+<title>engine_bench (19,386,298,076 samples, 100.00%)</title><rect x="10.0" y="146" width="1180.0" height="15.0" fill="rgb(246,199,45)" rx="2" ry="2" />
+<text  x="13.00" y="156.5" >engine_bench</text>
 </g>
 <g >
-<title>xmatch::detail::PriceLadder::index_to_price (14,974,049 samples, 0.08%)</title><rect x="1094.2" y="181" width="1.0" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="1097.24" y="191.5" ></text>
+<title>uniform_int_distribution::operator (136,607,166 samples, 0.70%)</title><rect x="1176.1" y="82" width="8.4" height="15.0" fill="rgb(241,145,39)" rx="2" ry="2" />
+<text  x="1179.15" y="92.5" ></text>
 </g>
 <g >
-<title>xmatch::detail::FlatHashMap::mix (6,397,213 samples, 0.03%)</title><rect x="663.1" y="133" width="0.4" height="15.0" fill="rgb(247,176,46)" rx="2" ry="2" />
-<text  x="666.09" y="143.5" ></text>
+<title>clock_gettime (1,166,692,931 samples, 6.02%)</title><rect x="724.5" y="66" width="71.0" height="15.0" fill="rgb(236,102,34)" rx="2" ry="2" />
+<text  x="727.48" y="76.5" >clock_ge..</text>
 </g>
 <g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (8,524,793 samples, 0.04%)</title><rect x="717.8" y="165" width="0.5" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="720.77" y="175.5" ></text>
+<title>steady_clock::now (1,311,944,997 samples, 6.77%)</title><rect x="717.0" y="82" width="79.9" height="15.0" fill="rgb(236,143,35)" rx="2" ry="2" />
+<text  x="720.01" y="92.5" >steady_clo..</text>
 </g>
 <g >
-<title>xmatch::detail::OrderPool::operator[] (4,309,935 samples, 0.02%)</title><rect x="717.0" y="165" width="0.3" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="719.99" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::LevelBitset::find_lowest_ge (2,171,592 samples, 0.01%)</title><rect x="735.3" y="149" width="0.1" height="15.0" fill="rgb(241,176,39)" rx="2" ry="2" />
-<text  x="738.25" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::level_at (21,577,978 samples, 0.11%)</title><rect x="605.4" y="165" width="1.3" height="15.0" fill="rgb(226,176,24)" rx="2" ry="2" />
-<text  x="608.39" y="175.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;unsigned int, std::allocator&lt;unsigned int&gt; &gt;::operator[] (3,208,774 samples, 0.02%)</title><rect x="328.8" y="213" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="331.85" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::do_submit (12,883,005 samples, 0.07%)</title><rect x="1087.4" y="165" width="0.8" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="1090.40" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (9,595,009 samples, 0.05%)</title><rect x="1102.3" y="181" width="0.5" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="1105.26" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::submit (6,334,936,533 samples, 32.61%)</title><rect x="720.7" y="229" width="384.8" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="723.70" y="239.5" >xmatch::detail::Engine::submit</text>
-</g>
-<g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="37" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="47.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::index_to_price (7,462,950 samples, 0.04%)</title><rect x="734.8" y="165" width="0.5" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="737.80" y="175.5" ></text>
-</g>
-<g >
-<title>decltype  (5,356,474 samples, 0.03%)</title><rect x="1178.6" y="197" width="0.3" height="15.0" fill="rgb(246,210,45)" rx="2" ry="2" />
-<text  x="1181.61" y="207.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="181" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="191.5" ></text>
-</g>
-<g >
-<title>construct_at&lt;(anonymous namespace)::Ev, (anonymous namespace)::Ev&gt; (5,373,383 samples, 0.03%)</title><rect x="733.4" y="133" width="0.3" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
-<text  x="736.37" y="143.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::FlatHashMap::Slot, std::allocator&lt;xmatch::detail::FlatHashMap::Slot&gt; &gt;::operator[] (7,570,930 samples, 0.04%)</title><rect x="472.5" y="149" width="0.4" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="475.47" y="159.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="117" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="127.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="85" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="95.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::find_book (19,268,133 samples, 0.10%)</title><rect x="659.4" y="181" width="1.2" height="15.0" fill="rgb(239,176,38)" rx="2" ry="2" />
-<text  x="662.45" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::remove_resting (48,230,591 samples, 0.25%)</title><rect x="714.3" y="181" width="3.0" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="717.32" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (17,135,413 samples, 0.09%)</title><rect x="659.6" y="165" width="1.0" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="662.58" y="175.5" ></text>
-</g>
-<g >
-<title>std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;::_M_gen_rand (14,962,717 samples, 0.08%)</title><rect x="336.3" y="181" width="0.9" height="15.0" fill="rgb(254,146,54)" rx="2" ry="2" />
-<text  x="339.25" y="191.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="37" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="47.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (12,729,265 samples, 0.07%)</title><rect x="766.3" y="149" width="0.8" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="769.28" y="159.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="117" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="127.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="85" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="95.5" ></text>
-</g>
-<g >
-<title>emplace_back&lt;(anonymous namespace)::Ev&gt; (5,441,774 samples, 0.03%)</title><rect x="341.8" y="181" width="0.3" height="15.0" fill="rgb(236,158,34)" rx="2" ry="2" />
-<text  x="344.79" y="191.5" ></text>
-</g>
-<g >
-<title>operator (12,615,810,327 samples, 64.94%)</title><rect x="339.3" y="245" width="766.3" height="15.0" fill="rgb(241,195,39)" rx="2" ry="2" />
-<text  x="342.31" y="255.5" >operator</text>
-</g>
-<g >
-<title>unsigned long std::uniform_int_distribution&lt;unsigned long&gt;::operator (158,547,102 samples, 0.82%)</title><rect x="1179.4" y="245" width="9.6" height="15.0" fill="rgb(241,151,39)" rx="2" ry="2" />
-<text  x="1182.40" y="255.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::add_resting (28,936,727 samples, 0.15%)</title><rect x="718.7" y="197" width="1.8" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="721.75" y="207.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (4,264,758 samples, 0.02%)</title><rect x="607.5" y="165" width="0.3" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="610.55" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::add_resting (112,545,117 samples, 0.58%)</title><rect x="1098.1" y="197" width="6.8" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="1101.09" y="207.5" ></text>
-</g>
-<g >
-<title>main::{lambda (22,421,071 samples, 0.12%)</title><rect x="337.9" y="245" width="1.4" height="15.0" fill="rgb(240,83,38)" rx="2" ry="2" />
-<text  x="340.95" y="255.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (2,172,052 samples, 0.01%)</title><rect x="718.4" y="165" width="0.2" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="721.42" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::try_allocate (4,305,384 samples, 0.02%)</title><rect x="718.3" y="181" width="0.3" height="15.0" fill="rgb(245,176,45)" rx="2" ry="2" />
-<text  x="721.29" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (5,250,231,112 samples, 27.03%)</title><rect x="767.1" y="149" width="318.9" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="770.05" y="159.5" >xmatch::detail::FlatHashMap::find</text>
-</g>
-<g >
-<title>operator (9,641,819 samples, 0.05%)</title><rect x="340.2" y="213" width="0.6" height="15.0" fill="rgb(241,195,39)" rx="2" ry="2" />
-<text  x="343.22" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::cancel (4,407,301,205 samples, 22.69%)</title><rect x="340.8" y="229" width="267.7" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="343.81" y="239.5" >xmatch::detail::Engine::cancel</text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::index_to_price (21,502,605 samples, 0.11%)</title><rect x="762.8" y="149" width="1.3" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="765.83" y="159.5" ></text>
-</g>
-<g >
-<title>construct&lt;(anonymous namespace)::Ev, (anonymous namespace)::Ev&gt; (5,373,383 samples, 0.03%)</title><rect x="733.4" y="149" width="0.3" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
-<text  x="736.37" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::price_to_index (9,665,334 samples, 0.05%)</title><rect x="1104.9" y="197" width="0.6" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="1107.92" y="207.5" ></text>
-</g>
-<g >
-<title>operator (16,788,327,253 samples, 86.42%)</title><rect x="159.2" y="261" width="1019.7" height="15.0" fill="rgb(241,195,39)" rx="2" ry="2" />
-<text  x="162.16" y="271.5" >operator</text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (83,807,465 samples, 0.43%)</title><rect x="468.9" y="165" width="5.1" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="471.88" y="175.5" ></text>
-</g>
-<g >
-<title>void std::allocator_traits&lt;std::allocator&lt;unsigned long&gt; &gt;::construct&lt;unsigned long, unsigned long&gt; (5,356,474 samples, 0.03%)</title><rect x="1178.6" y="213" width="0.3" height="15.0" fill="rgb(245,131,44)" rx="2" ry="2" />
-<text  x="1181.61" y="223.5" ></text>
-</g>
-<g >
-<title>main (19,413,008,977 samples, 99.93%)</title><rect x="10.8" y="293" width="1179.2" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
-<text  x="13.78" y="303.5" >main</text>
-</g>
-<g >
-<title>clock_gettime@plt (25,630,656 samples, 0.13%)</title><rect x="1174.3" y="229" width="1.6" height="15.0" fill="rgb(231,102,29)" rx="2" ry="2" />
-<text  x="1177.32" y="239.5" ></text>
-</g>
-<g >
-<title>fill (526,171,503 samples, 2.71%)</title><rect x="203.1" y="229" width="32.0" height="15.0" fill="rgb(224,183,21)" rx="2" ry="2" />
-<text  x="206.10" y="239.5" >fill</text>
-</g>
-<g >
-<title>std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;::_M_gen_rand (42,804,199 samples, 0.22%)</title><rect x="154.5" y="197" width="2.6" height="15.0" fill="rgb(254,146,54)" rx="2" ry="2" />
-<text  x="157.48" y="207.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::FlatHashMap::Slot, std::allocator&lt;xmatch::detail::FlatHashMap::Slot&gt; &gt;::operator[] (19,288,555 samples, 0.10%)</title><rect x="1084.0" y="133" width="1.1" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="1086.95" y="143.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (789,941,155 samples, 4.07%)</title><rect x="663.5" y="181" width="48.0" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="666.48" y="191.5" >xmat..</text>
-</g>
-<g >
-<title>xmatch::detail::is_tick_aligned (35,354,907 samples, 0.18%)</title><rect x="1095.3" y="165" width="2.1" height="15.0" fill="rgb(251,176,51)" rx="2" ry="2" />
-<text  x="1098.28" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::has_best (3,193,398 samples, 0.02%)</title><rect x="661.4" y="165" width="0.2" height="15.0" fill="rgb(235,176,33)" rx="2" ry="2" />
-<text  x="664.38" y="175.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="133" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="143.5" ></text>
-</g>
-<g >
-<title>push_back (17,098,392 samples, 0.09%)</title><rect x="201.6" y="213" width="1.0" height="15.0" fill="rgb(242,156,40)" rx="2" ry="2" />
-<text  x="204.61" y="223.5" ></text>
-</g>
-<g >
-<title>std::__uniq_ptr_impl&lt;xmatch::detail::OrderRecord, std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::_M_ptr (6,352,028 samples, 0.03%)</title><rect x="766.7" y="117" width="0.4" height="15.0" fill="rgb(238,146,37)" rx="2" ry="2" />
-<text  x="769.67" y="127.5" ></text>
-</g>
-<g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (12,889,389 samples, 0.07%)</title><rect x="337.2" y="197" width="0.7" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="340.16" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::submit (5,343,374 samples, 0.03%)</title><rect x="1097.8" y="181" width="0.3" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="1100.76" y="191.5" ></text>
-</g>
-<g >
-<title>std::chrono::_V2::steady_clock::now (1,159,717,839 samples, 5.97%)</title><rect x="1106.8" y="245" width="70.5" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
-<text  x="1109.81" y="255.5" >std::ch..</text>
-</g>
-<g >
-<title>__vdso_clock_gettime (18,158,600 samples, 0.09%)</title><rect x="1172.0" y="213" width="1.1" height="15.0" fill="rgb(236,122,34)" rx="2" ry="2" />
-<text  x="1174.97" y="223.5" ></text>
-</g>
-<g >
-<title>[unknown] (4,315,735 samples, 0.02%)</title><rect x="341.5" y="181" width="0.3" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.53" y="191.5" ></text>
-</g>
-<g >
-<title>std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;::_M_gen_rand (26,880,975 samples, 0.14%)</title><rect x="1187.4" y="197" width="1.6" height="15.0" fill="rgb(254,146,54)" rx="2" ry="2" />
-<text  x="1190.39" y="207.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="133" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="143.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::remove_resting (2,132,884 samples, 0.01%)</title><rect x="1090.5" y="181" width="0.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="1093.47" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::price_to_index (41,815,140 samples, 0.22%)</title><rect x="711.8" y="165" width="2.5" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="714.78" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (1,940,893,582 samples, 9.99%)</title><rect x="474.0" y="181" width="117.9" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="476.97" y="191.5" >xmatch::detail..</text>
-</g>
-<g >
-<title>xmatch::detail::Engine::entry_status (8,605,337 samples, 0.04%)</title><rect x="608.0" y="213" width="0.5" height="15.0" fill="rgb(233,176,30)" rx="2" ry="2" />
-<text  x="611.00" y="223.5" ></text>
-</g>
-<g >
-<title>emplace_back&lt;(anonymous namespace)::Ev&gt; (3,225,010 samples, 0.02%)</title><rect x="659.0" y="165" width="0.2" height="15.0" fill="rgb(236,158,34)" rx="2" ry="2" />
-<text  x="661.99" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (6,397,174 samples, 0.03%)</title><rect x="607.4" y="181" width="0.4" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="610.42" y="191.5" ></text>
-</g>
-<g >
-<title>unsigned long std::uniform_int_distribution&lt;int&gt;::_S_nd&lt;unsigned __int128, std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;, unsigned long&gt; (196,193,980 samples, 1.01%)</title><rect x="145.2" y="229" width="11.9" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
-<text  x="148.17" y="239.5" ></text>
-</g>
-<g >
-<title>main::{lambda (12,889,389 samples, 0.07%)</title><rect x="337.2" y="229" width="0.7" height="15.0" fill="rgb(240,83,38)" rx="2" ry="2" />
-<text  x="340.16" y="239.5" ></text>
-</g>
-<g >
-<title>size (3,199,419 samples, 0.02%)</title><rect x="1178.9" y="245" width="0.2" height="15.0" fill="rgb(245,153,44)" rx="2" ry="2" />
-<text  x="1181.94" y="255.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::cancel (4,398,695,868 samples, 22.64%)</title><rect x="340.8" y="213" width="267.2" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="343.81" y="223.5" >xmatch::detail::Engine::cancel</text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="149" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="159.5" ></text>
-</g>
-<g >
-<title>all (19,425,886,087 samples, 100%)</title><rect x="10.0" y="325" width="1180.0" height="15.0" fill="rgb(255,230,55)" rx="2" ry="2" />
-<text  x="13.00" y="335.5" ></text>
-</g>
-<g >
-<title>push_back (12,829,781 samples, 0.07%)</title><rect x="732.9" y="181" width="0.8" height="15.0" fill="rgb(242,156,40)" rx="2" ry="2" />
-<text  x="735.92" y="191.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::FlatHashMap::Slot, std::allocator&lt;xmatch::detail::FlatHashMap::Slot&gt; &gt;::operator[] (4,262,400 samples, 0.02%)</title><rect x="591.1" y="165" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="594.09" y="175.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::FlatHashMap::Slot, std::allocator&lt;xmatch::detail::FlatHashMap::Slot&gt; &gt;::operator[] (2,132,331 samples, 0.01%)</title><rect x="1087.3" y="149" width="0.1" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="1090.27" y="159.5" ></text>
-</g>
-<g >
-<title>apply (2,733,570,835 samples, 14.07%)</title><rect x="163.0" y="245" width="166.0" height="15.0" fill="rgb(240,150,39)" rx="2" ry="2" />
-<text  x="165.99" y="255.5" >apply</text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::index_to_price (7,514,401 samples, 0.04%)</title><rect x="661.6" y="165" width="0.4" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="664.57" y="175.5" ></text>
-</g>
-<g >
-<title>[unknown] (4,315,735 samples, 0.02%)</title><rect x="341.5" y="149" width="0.3" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.53" y="159.5" ></text>
-</g>
-<g >
-<title>construct&lt;(anonymous namespace)::OpKind, const (anonymous namespace)::OpKind&amp;&gt; (8,545,822 samples, 0.04%)</title><rect x="1106.3" y="229" width="0.5" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
-<text  x="1109.29" y="239.5" ></text>
-</g>
-<g >
-<title>construct_at&lt;(anonymous namespace)::Ev, (anonymous namespace)::Ev&gt; (2,158,750 samples, 0.01%)</title><rect x="659.1" y="133" width="0.1" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
-<text  x="662.06" y="143.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::do_replace (1,811,376,950 samples, 9.32%)</title><rect x="608.7" y="197" width="110.0" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="611.65" y="207.5" >xmatch::detai..</text>
-</g>
-<g >
-<title>operator (22,421,071 samples, 0.12%)</title><rect x="337.9" y="229" width="1.4" height="15.0" fill="rgb(241,195,39)" rx="2" ry="2" />
-<text  x="340.95" y="239.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::submit (6,318,904,864 samples, 32.53%)</title><rect x="721.7" y="213" width="383.8" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="724.68" y="223.5" >xmatch::detail::Engine::submit</text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::Level, std::allocator&lt;xmatch::detail::Level&gt; &gt;::operator[] (6,396,396 samples, 0.03%)</title><rect x="764.1" y="149" width="0.4" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="767.14" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (5,329,544 samples, 0.03%)</title><rect x="662.2" y="165" width="0.3" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="665.16" y="175.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::Level, std::allocator&lt;xmatch::detail::Level&gt; &gt;::operator[] (19,381,316 samples, 0.10%)</title><rect x="605.5" y="149" width="1.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="608.53" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (5,250,231,112 samples, 27.03%)</title><rect x="767.1" y="165" width="318.9" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="770.05" y="175.5" >xmatch::detail::FlatHashMap::find</text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::place (4,264,305 samples, 0.02%)</title><rect x="711.5" y="165" width="0.2" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="714.46" y="175.5" ></text>
-</g>
-<g >
-<title>clock_gettime@@GLIBC_2.17 (20,499,253 samples, 0.11%)</title><rect x="1173.1" y="213" width="1.2" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
-<text  x="1176.07" y="223.5" ></text>
-</g>
-<g >
-<title>construct_at&lt;(anonymous namespace)::OpKind, const (anonymous namespace)::OpKind&amp;&gt; (8,545,822 samples, 0.04%)</title><rect x="1106.3" y="213" width="0.5" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
-<text  x="1109.29" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::run_matching (11,819,920 samples, 0.06%)</title><rect x="762.1" y="149" width="0.7" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="765.11" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (12,729,265 samples, 0.07%)</title><rect x="766.3" y="165" width="0.8" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="769.28" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::price_to_index (37,554,523 samples, 0.19%)</title><rect x="1088.2" y="165" width="2.3" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="1091.19" y="175.5" ></text>
-</g>
-<g >
-<title>emplace_back&lt;(anonymous namespace)::Ev&gt; (2,132,564 samples, 0.01%)</title><rect x="749.5" y="149" width="0.1" height="15.0" fill="rgb(236,158,34)" rx="2" ry="2" />
-<text  x="752.49" y="159.5" ></text>
-</g>
-<g >
-<title>construct&lt;(anonymous namespace)::Ev, (anonymous namespace)::Ev&gt; (2,172,733 samples, 0.01%)</title><rect x="342.0" y="165" width="0.1" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
-<text  x="344.99" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (5,423,227 samples, 0.03%)</title><rect x="719.9" y="181" width="0.3" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="722.85" y="191.5" ></text>
-</g>
-<g >
-<title>operator[] (4,262,292 samples, 0.02%)</title><rect x="234.3" y="213" width="0.2" height="15.0" fill="rgb(242,195,41)" rx="2" ry="2" />
-<text  x="237.28" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::is_tick_aligned (2,132,528 samples, 0.01%)</title><rect x="718.6" y="181" width="0.1" height="15.0" fill="rgb(251,176,51)" rx="2" ry="2" />
-<text  x="721.55" y="191.5" ></text>
-</g>
-<g >
-<title>remove (1,546,035,865 samples, 7.96%)</title><rect x="235.1" y="229" width="93.9" height="15.0" fill="rgb(242,184,41)" rx="2" ry="2" />
-<text  x="238.13" y="239.5" >remove</text>
-</g>
-<g >
-<title>xmatch::detail::Engine::submit (5,343,374 samples, 0.03%)</title><rect x="1097.8" y="197" width="0.3" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="1100.76" y="207.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::PriceLadder::Segment, std::allocator&lt;xmatch::detail::PriceLadder::Segment&gt; &gt;::begin (4,349,368 samples, 0.02%)</title><rect x="1090.2" y="149" width="0.3" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
-<text  x="1093.20" y="159.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::get (3,198,260 samples, 0.02%)</title><rect x="718.1" y="149" width="0.2" height="15.0" fill="rgb(237,146,35)" rx="2" ry="2" />
-<text  x="721.10" y="159.5" ></text>
-</g>
-<g >
-<title>emplace_back&lt;(anonymous namespace)::Ev&gt; (12,829,781 samples, 0.07%)</title><rect x="732.9" y="165" width="0.8" height="15.0" fill="rgb(236,158,34)" rx="2" ry="2" />
-<text  x="735.92" y="175.5" ></text>
-</g>
-<g >
-<title>__gnu_cxx::__normal_iterator&lt;xmatch::detail::PriceLadder::Segment const*, std::vector&lt;xmatch::detail::PriceLadder::Segment, std::allocator&lt;xmatch::detail::PriceLadder::Segment&gt; &gt; &gt;::__normal_iterator (2,224,688 samples, 0.01%)</title><rect x="1104.8" y="149" width="0.1" height="15.0" fill="rgb(241,132,39)" rx="2" ry="2" />
-<text  x="1107.79" y="159.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::PriceLadder::Segment, std::allocator&lt;xmatch::detail::PriceLadder::Segment&gt; &gt;::begin (2,224,688 samples, 0.01%)</title><rect x="1104.8" y="165" width="0.1" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
-<text  x="1107.79" y="175.5" ></text>
-</g>
-<g >
-<title>__gnu_cxx::__normal_iterator&lt;xmatch::detail::PriceLadder::Segment const*, std::vector&lt;xmatch::detail::PriceLadder::Segment, std::allocator&lt;xmatch::detail::PriceLadder::Segment&gt; &gt; &gt;::__normal_iterator (4,349,368 samples, 0.02%)</title><rect x="1090.2" y="133" width="0.3" height="15.0" fill="rgb(241,132,39)" rx="2" ry="2" />
-<text  x="1093.20" y="143.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::do_cancel (4,369,563,950 samples, 22.49%)</title><rect x="342.4" y="197" width="265.4" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="345.38" y="207.5" >xmatch::detail::Engine::do_cancel</text>
-</g>
-<g >
-<title>xmatch::detail::Engine::run_matching (402,533,723 samples, 2.07%)</title><rect x="742.6" y="181" width="24.5" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="745.60" y="191.5" >x..</text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::mix (13,893,934 samples, 0.07%)</title><rect x="1085.1" y="133" width="0.9" height="15.0" fill="rgb(247,176,46)" rx="2" ry="2" />
-<text  x="1088.13" y="143.5" ></text>
-</g>
-<g >
-<title>std::__uniq_ptr_impl&lt;xmatch::detail::OrderRecord, std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::_M_ptr (3,198,260 samples, 0.02%)</title><rect x="718.1" y="133" width="0.2" height="15.0" fill="rgb(238,146,37)" rx="2" ry="2" />
-<text  x="721.10" y="143.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="101" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="111.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::place (23,582,966 samples, 0.12%)</title><rect x="1086.0" y="165" width="1.4" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="1088.97" y="175.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="197" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::find_book (107,048,231 samples, 0.55%)</title><rect x="736.1" y="181" width="6.5" height="15.0" fill="rgb(239,176,38)" rx="2" ry="2" />
-<text  x="739.10" y="191.5" ></text>
-</g>
-<g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (354,731,835 samples, 1.83%)</title><rect x="135.5" y="245" width="21.6" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="138.54" y="255.5" >i..</text>
-</g>
-<g >
-<title>unsigned long std::uniform_int_distribution&lt;int&gt;::_S_nd&lt;unsigned __int128, std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;, unsigned long&gt; (54,470,916 samples, 0.28%)</title><rect x="333.9" y="213" width="3.3" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
-<text  x="336.85" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::contains (5,250,231,112 samples, 27.03%)</title><rect x="767.1" y="181" width="318.9" height="15.0" fill="rgb(240,176,38)" rx="2" ry="2" />
-<text  x="770.05" y="191.5" >xmatch::detail::FlatHashMap::contains</text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="101" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="111.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::remove_resting (255,915,881 samples, 1.32%)</title><rect x="591.9" y="181" width="15.5" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="594.87" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::full (20,340,056 samples, 0.10%)</title><rect x="1090.6" y="181" width="1.2" height="15.0" fill="rgb(224,176,21)" rx="2" ry="2" />
-<text  x="1093.60" y="191.5" ></text>
-</g>
-<g >
-<title>main (8,601,028 samples, 0.04%)</title><rect x="10.0" y="293" width="0.5" height="15.0" fill="rgb(247,83,46)" rx="2" ry="2" />
-<text  x="13.00" y="303.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (2,172,052 samples, 0.01%)</title><rect x="718.4" y="149" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="721.42" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::mix (12,801,203 samples, 0.07%)</title><rect x="741.8" y="149" width="0.8" height="15.0" fill="rgb(247,176,46)" rx="2" ry="2" />
-<text  x="744.82" y="159.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::FlatHashMap::Slot, std::allocator&lt;xmatch::detail::FlatHashMap::Slot&gt; &gt;::operator[] (4,264,857 samples, 0.02%)</title><rect x="662.2" y="149" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="665.16" y="159.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="165" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::remove_resting (2,132,676 samples, 0.01%)</title><rect x="720.5" y="197" width="0.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="723.51" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (11,741,700 samples, 0.06%)</title><rect x="606.7" y="165" width="0.7" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="609.70" y="175.5" ></text>
-</g>
-<g >
-<title>engine_bench (19,425,886,087 samples, 100.00%)</title><rect x="10.0" y="309" width="1180.0" height="15.0" fill="rgb(246,199,45)" rx="2" ry="2" />
-<text  x="13.00" y="319.5" >engine_bench</text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::mix (8,594,329 samples, 0.04%)</title><rect x="591.3" y="165" width="0.6" height="15.0" fill="rgb(247,176,46)" rx="2" ry="2" />
-<text  x="594.35" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::remove_resting (3,198,354 samples, 0.02%)</title><rect x="607.8" y="197" width="0.2" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="610.80" y="207.5" ></text>
-</g>
-<g >
-<title>[unknown] (4,315,735 samples, 0.02%)</title><rect x="341.5" y="165" width="0.3" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.53" y="175.5" ></text>
-</g>
-<g >
-<title>[[vdso]] (12,853,331 samples, 0.07%)</title><rect x="1111.2" y="229" width="0.8" height="15.0" fill="rgb(242,174,40)" rx="2" ry="2" />
-<text  x="1114.24" y="239.5" ></text>
-</g>
-<g >
-<title>[[vdso]] (967,710,811 samples, 4.98%)</title><rect x="1113.2" y="213" width="58.8" height="15.0" fill="rgb(242,174,40)" rx="2" ry="2" />
-<text  x="1116.19" y="223.5" >[[vdso]]</text>
-</g>
-<g >
-<title>construct&lt;(anonymous namespace)::OpenOrder, const (anonymous namespace)::OpenOrder&amp;&gt; (7,495,083 samples, 0.04%)</title><rect x="202.2" y="197" width="0.4" height="15.0" fill="rgb(241,146,40)" rx="2" ry="2" />
-<text  x="205.19" y="207.5" ></text>
-</g>
-<g >
-<title>unsigned long std::uniform_int_distribution&lt;unsigned long&gt;::_S_nd&lt;unsigned __int128, std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;, unsigned long&gt; (144,588,020 samples, 0.74%)</title><rect x="1180.2" y="229" width="8.8" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
-<text  x="1183.24" y="239.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (2,132,450 samples, 0.01%)</title><rect x="662.0" y="165" width="0.2" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="665.03" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::try_allocate (39,688,044 samples, 0.20%)</title><rect x="1091.8" y="181" width="2.4" height="15.0" fill="rgb(245,176,45)" rx="2" ry="2" />
-<text  x="1094.83" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::run_matching (25,288,419 samples, 0.13%)</title><rect x="660.6" y="181" width="1.6" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="663.62" y="191.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;unsigned long, std::allocator&lt;unsigned long&gt; &gt;::push_back (22,425,603 samples, 0.12%)</title><rect x="1177.6" y="245" width="1.3" height="15.0" fill="rgb(242,146,40)" rx="2" ry="2" />
-<text  x="1180.58" y="255.5" ></text>
-</g>
-<g >
-<title>std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;::operator (146,841,617 samples, 0.76%)</title><rect x="148.2" y="213" width="8.9" height="15.0" fill="rgb(241,146,39)" rx="2" ry="2" />
-<text  x="151.16" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::cancel (4,312,602 samples, 0.02%)</title><rect x="342.1" y="181" width="0.3" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="345.12" y="191.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (2,148,575 samples, 0.01%)</title><rect x="607.3" y="149" width="0.1" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="610.29" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::entry_status (16,031,669 samples, 0.08%)</title><rect x="720.7" y="213" width="1.0" height="15.0" fill="rgb(233,176,30)" rx="2" ry="2" />
-<text  x="723.70" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::has_best (8,558,369 samples, 0.04%)</title><rect x="761.5" y="165" width="0.5" height="15.0" fill="rgb(235,176,33)" rx="2" ry="2" />
-<text  x="764.46" y="175.5" ></text>
-</g>
-<g >
-<title>main::{lambda (34,095,395 samples, 0.18%)</title><rect x="157.1" y="245" width="2.1" height="15.0" fill="rgb(240,83,38)" rx="2" ry="2" />
-<text  x="160.08" y="255.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::operator[] (7,523,911 samples, 0.04%)</title><rect x="1093.8" y="165" width="0.4" height="15.0" fill="rgb(242,176,41)" rx="2" ry="2" />
-<text  x="1096.79" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::price_to_index (5,327,376 samples, 0.03%)</title><rect x="720.2" y="181" width="0.3" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="723.18" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::price_to_index (50,437,528 samples, 0.26%)</title><rect x="1087.4" y="181" width="3.1" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="1090.40" y="191.5" ></text>
-</g>
-<g >
-<title>clear (10,778,858 samples, 0.06%)</title><rect x="329.0" y="245" width="0.7" height="15.0" fill="rgb(234,96,32)" rx="2" ry="2" />
-<text  x="332.04" y="255.5" ></text>
-</g>
-<g >
-<title>__gnu_cxx::__normal_iterator&lt;xmatch::detail::PriceLadder::Segment const*, std::vector&lt;xmatch::detail::PriceLadder::Segment, std::allocator&lt;xmatch::detail::PriceLadder::Segment&gt; &gt; &gt;::__normal_iterator (2,131,315 samples, 0.01%)</title><rect x="720.4" y="149" width="0.1" height="15.0" fill="rgb(241,132,39)" rx="2" ry="2" />
-<text  x="723.38" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (16,400,066 samples, 0.08%)</title><rect x="662.5" y="165" width="1.0" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="665.48" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::index_to_price (3,199,177 samples, 0.02%)</title><rect x="661.8" y="149" width="0.2" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="664.83" y="159.5" ></text>
-</g>
-<g >
-<title>pop_back (3,219,761 samples, 0.02%)</title><rect x="328.7" y="213" width="0.1" height="15.0" fill="rgb(242,196,40)" rx="2" ry="2" />
-<text  x="331.65" y="223.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::Level, std::allocator&lt;xmatch::detail::Level&gt; &gt;::operator[] (6,381,935 samples, 0.03%)</title><rect x="1101.9" y="165" width="0.4" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="1104.87" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::contains (16,400,066 samples, 0.08%)</title><rect x="662.5" y="181" width="1.0" height="15.0" fill="rgb(240,176,38)" rx="2" ry="2" />
-<text  x="665.48" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (16,400,066 samples, 0.08%)</title><rect x="662.5" y="149" width="1.0" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="665.48" y="159.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;unsigned int, std::allocator&lt;unsigned int&gt; &gt;::operator[] (4,264,049 samples, 0.02%)</title><rect x="234.8" y="213" width="0.3" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="237.80" y="223.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::OrderBook, std::allocator&lt;xmatch::detail::OrderBook&gt; &gt;::operator[] (12,737,265 samples, 0.07%)</title><rect x="736.4" y="165" width="0.7" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="739.36" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::next_index (2,171,592 samples, 0.01%)</title><rect x="735.3" y="165" width="0.1" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="738.25" y="175.5" ></text>
-</g>
-<g >
-<title>remove (4,299,236 samples, 0.02%)</title><rect x="234.5" y="213" width="0.3" height="15.0" fill="rgb(242,184,41)" rx="2" ry="2" />
-<text  x="237.54" y="223.5" ></text>
-</g>
-<g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (416,736,039 samples, 2.15%)</title><rect x="133.8" y="261" width="25.4" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="136.84" y="271.5" >i..</text>
-</g>
-<g >
-<title>xmatch::detail::Engine::do_submit (6,175,258,607 samples, 31.79%)</title><rect x="722.3" y="197" width="375.1" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="725.32" y="207.5" >xmatch::detail::Engine::do_submit</text>
-</g>
-<g >
-<title>xmatch::detail::Engine::find_book (131,992,514 samples, 0.68%)</title><rect x="466.0" y="181" width="8.0" height="15.0" fill="rgb(239,176,38)" rx="2" ry="2" />
-<text  x="468.96" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::do_cancel (10,662,810 samples, 0.05%)</title><rect x="465.3" y="181" width="0.7" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="468.31" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::submit (4,265,424 samples, 0.02%)</title><rect x="1189.7" y="277" width="0.3" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="1192.74" y="287.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;long, std::allocator&lt;long&gt; &gt;::operator[] (5,376,846 samples, 0.03%)</title><rect x="1177.3" y="245" width="0.3" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="1180.25" y="255.5" ></text>
-</g>
-<g >
-<title>unsigned long&amp; std::vector&lt;unsigned long, std::allocator&lt;unsigned long&gt; &gt;::emplace_back&lt;unsigned long&gt; (22,425,603 samples, 0.12%)</title><rect x="1177.6" y="229" width="1.3" height="15.0" fill="rgb(245,151,44)" rx="2" ry="2" />
-<text  x="1180.58" y="239.5" ></text>
-</g>
-<g >
-<title>add (20,286,803 samples, 0.10%)</title><rect x="201.5" y="229" width="1.2" height="15.0" fill="rgb(253,156,53)" rx="2" ry="2" />
-<text  x="204.48" y="239.5" ></text>
-</g>
-<g >
-<title>push_back (3,225,010 samples, 0.02%)</title><rect x="659.0" y="181" width="0.2" height="15.0" fill="rgb(242,156,40)" rx="2" ry="2" />
-<text  x="661.99" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::replace (1,844,615,860 samples, 9.50%)</title><rect x="608.7" y="213" width="112.0" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="611.65" y="223.5" >xmatch::detai..</text>
-</g>
-<g >
-<title>main::{lambda (19,346,622,365 samples, 99.59%)</title><rect x="13.8" y="277" width="1175.2" height="15.0" fill="rgb(240,83,38)" rx="2" ry="2" />
-<text  x="16.84" y="287.5" >main::{lambda</text>
-</g>
-<g >
-<title>construct_at&lt;(anonymous namespace)::OpenOrder, const (anonymous namespace)::OpenOrder&amp;&gt; (7,495,083 samples, 0.04%)</title><rect x="202.2" y="181" width="0.4" height="15.0" fill="rgb(241,146,40)" rx="2" ry="2" />
-<text  x="205.19" y="191.5" ></text>
-</g>
-<g >
-<title>main::{lambda (4,276,082 samples, 0.02%)</title><rect x="10.5" y="293" width="0.3" height="15.0" fill="rgb(240,83,38)" rx="2" ry="2" />
-<text  x="13.52" y="303.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::is_tick_aligned (37,518,756 samples, 0.19%)</title><rect x="1095.2" y="181" width="2.2" height="15.0" fill="rgb(251,176,51)" rx="2" ry="2" />
-<text  x="1098.15" y="191.5" ></text>
-</g>
-<g >
-<title>unsigned int const&amp; std::min&lt;unsigned int&gt; (191,826,262 samples, 0.99%)</title><rect x="749.6" y="165" width="11.7" height="15.0" fill="rgb(243,151,42)" rx="2" ry="2" />
-<text  x="752.62" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::mix (17,134,987 samples, 0.09%)</title><rect x="472.9" y="149" width="1.1" height="15.0" fill="rgb(247,176,46)" rx="2" ry="2" />
-<text  x="475.93" y="159.5" ></text>
-</g>
-<g >
-<title>std::mersenne_twister_engine&lt;unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul&gt;::operator (38,447,438 samples, 0.20%)</title><rect x="334.8" y="197" width="2.4" height="15.0" fill="rgb(241,146,39)" rx="2" ry="2" />
-<text  x="337.83" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::price_to_index (34,303,134 samples, 0.18%)</title><rect x="1102.8" y="181" width="2.1" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="1105.84" y="191.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::OrderBook, std::allocator&lt;xmatch::detail::OrderBook&gt; &gt;::operator[] (6,437,229 samples, 0.03%)</title><rect x="468.5" y="165" width="0.4" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="471.49" y="175.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (2,132,381 samples, 0.01%)</title><rect x="1102.7" y="165" width="0.1" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="1105.71" y="175.5" ></text>
-</g>
-<g >
-<title>clock_gettime@@GLIBC_2.17 (18,126,096 samples, 0.09%)</title><rect x="329.7" y="245" width="1.1" height="15.0" fill="rgb(233,102,31)" rx="2" ry="2" />
-<text  x="332.70" y="255.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::PriceLadder::Segment, std::allocator&lt;xmatch::detail::PriceLadder::Segment&gt; &gt;::begin (2,131,315 samples, 0.01%)</title><rect x="720.4" y="165" width="0.1" height="15.0" fill="rgb(243,146,42)" rx="2" ry="2" />
-<text  x="723.38" y="175.5" ></text>
-</g>
-<g >
-<title>unsigned long std::uniform_int_distribution&lt;unsigned long&gt;::operator (162,846,325 samples, 0.84%)</title><rect x="1179.1" y="261" width="9.9" height="15.0" fill="rgb(241,151,39)" rx="2" ry="2" />
-<text  x="1182.13" y="271.5" ></text>
-</g>
-<g >
-<title>push_back (2,132,564 samples, 0.01%)</title><rect x="749.5" y="165" width="0.1" height="15.0" fill="rgb(242,156,40)" rx="2" ry="2" />
-<text  x="752.49" y="175.5" ></text>
-</g>
-<g >
-<title>__normal_iterator (2,130,755 samples, 0.01%)</title><rect x="203.0" y="213" width="0.1" height="15.0" fill="rgb(241,148,39)" rx="2" ry="2" />
-<text  x="205.97" y="223.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::run_matching (5,429,383 samples, 0.03%)</title><rect x="1097.4" y="197" width="0.4" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="1100.43" y="207.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (3,197,017 samples, 0.02%)</title><rect x="720.0" y="165" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="722.99" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::insert_no_grow (4,264,305 samples, 0.02%)</title><rect x="711.5" y="181" width="0.2" height="15.0" fill="rgb(234,176,31)" rx="2" ry="2" />
-<text  x="714.46" y="191.5" ></text>
-</g>
-<g >
-<title>std::vector&lt;xmatch::detail::FlatHashMap::Slot, std::allocator&lt;xmatch::detail::FlatHashMap::Slot&gt; &gt;::operator[] (5,361,158 samples, 0.03%)</title><rect x="741.5" y="149" width="0.3" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="744.50" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::add_resting (2,132,494 samples, 0.01%)</title><rect x="1105.5" y="229" width="0.1" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="1108.51" y="239.5" ></text>
-</g>
-<g >
-<title>std::chrono::_V2::steady_clock::now (7,461,676 samples, 0.04%)</title><rect x="1189.0" y="277" width="0.5" height="15.0" fill="rgb(236,146,35)" rx="2" ry="2" />
-<text  x="1192.03" y="287.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::PriceLadder::index_to_price (5,330,178 samples, 0.03%)</title><rect x="734.9" y="149" width="0.4" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="737.93" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::FlatHashMap::find (90,043,725 samples, 0.46%)</title><rect x="737.1" y="165" width="5.5" height="15.0" fill="rgb(248,176,48)" rx="2" ry="2" />
-<text  x="740.13" y="175.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::can_fully_fill (27,788,221 samples, 0.14%)</title><rect x="733.7" y="181" width="1.7" height="15.0" fill="rgb(224,176,21)" rx="2" ry="2" />
-<text  x="736.70" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::level_at (3,238,080 samples, 0.02%)</title><rect x="719.7" y="181" width="0.2" height="15.0" fill="rgb(226,176,24)" rx="2" ry="2" />
-<text  x="722.66" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::index_to_price (11,819,920 samples, 0.06%)</title><rect x="762.1" y="133" width="0.7" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="765.11" y="143.5" ></text>
-</g>
-<g >
-<title>std::unique_ptr&lt;xmatch::detail::OrderRecord [], std::default_delete&lt;xmatch::detail::OrderRecord []&gt; &gt;::operator[] (2,132,450 samples, 0.01%)</title><rect x="662.0" y="149" width="0.2" height="15.0" fill="rgb(242,146,41)" rx="2" ry="2" />
-<text  x="665.03" y="159.5" ></text>
-</g>
-<g >
-<title>[unknown] (4,315,735 samples, 0.02%)</title><rect x="341.5" y="197" width="0.3" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.53" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderPool::full (2,131,352 samples, 0.01%)</title><rect x="717.5" y="181" width="0.1" height="15.0" fill="rgb(224,176,21)" rx="2" ry="2" />
-<text  x="720.51" y="191.5" ></text>
-</g>
-<g >
-<title>operator (9,641,819 samples, 0.05%)</title><rect x="340.2" y="197" width="0.6" height="15.0" fill="rgb(241,195,39)" rx="2" ry="2" />
-<text  x="343.22" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::do_replace (4,264,758 samples, 0.02%)</title><rect x="659.2" y="181" width="0.2" height="15.0" fill="rgb(252,176,52)" rx="2" ry="2" />
-<text  x="662.19" y="191.5" ></text>
-</g>
-<g >
-<title>construct&lt;(anonymous namespace)::Ev, (anonymous namespace)::Ev&gt; (2,158,750 samples, 0.01%)</title><rect x="659.1" y="149" width="0.1" height="15.0" fill="rgb(236,146,34)" rx="2" ry="2" />
-<text  x="662.06" y="159.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::price_to_index (12,883,005 samples, 0.07%)</title><rect x="1087.4" y="149" width="0.8" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="1090.40" y="159.5" ></text>
-</g>
-<g >
-<title>push_back (19,216,646 samples, 0.10%)</title><rect x="1105.6" y="245" width="1.2" height="15.0" fill="rgb(242,156,40)" rx="2" ry="2" />
-<text  x="1108.64" y="255.5" ></text>
-</g>
-<g >
-<title>operator (12,889,389 samples, 0.07%)</title><rect x="337.2" y="213" width="0.7" height="15.0" fill="rgb(241,195,39)" rx="2" ry="2" />
-<text  x="340.16" y="223.5" ></text>
-</g>
-<g >
-<title>begin (4,260,904 samples, 0.02%)</title><rect x="202.7" y="229" width="0.3" height="15.0" fill="rgb(243,133,42)" rx="2" ry="2" />
-<text  x="205.71" y="239.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::price_to_index (42,881,075 samples, 0.22%)</title><rect x="711.7" y="181" width="2.6" height="15.0" fill="rgb(250,176,49)" rx="2" ry="2" />
-<text  x="714.72" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::OrderBook::index_to_price (35,454,348 samples, 0.18%)</title><rect x="762.0" y="165" width="2.1" height="15.0" fill="rgb(246,176,46)" rx="2" ry="2" />
-<text  x="764.98" y="175.5" ></text>
-</g>
-<g >
-<title>push_back (5,441,774 samples, 0.03%)</title><rect x="341.8" y="197" width="0.3" height="15.0" fill="rgb(242,156,40)" rx="2" ry="2" />
-<text  x="344.79" y="207.5" ></text>
-</g>
-<g >
-<title>size (3,199,419 samples, 0.02%)</title><rect x="1178.9" y="261" width="0.2" height="15.0" fill="rgb(245,153,44)" rx="2" ry="2" />
-<text  x="1181.94" y="271.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,236,483 samples, 0.02%)</title><rect x="341.6" y="69" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="344.59" y="79.5" ></text>
-</g>
-<g >
-<title>int std::uniform_int_distribution&lt;int&gt;::operator (96,294,253 samples, 0.50%)</title><rect x="331.3" y="229" width="5.9" height="15.0" fill="rgb(241,164,39)" rx="2" ry="2" />
-<text  x="334.31" y="239.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::cancel (4,312,602 samples, 0.02%)</title><rect x="342.1" y="197" width="0.3" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="345.12" y="207.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::cancel (3,232,465 samples, 0.02%)</title><rect x="1189.5" y="277" width="0.2" height="15.0" fill="rgb(236,176,34)" rx="2" ry="2" />
-<text  x="1192.48" y="287.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::LevelBitset::set (2,130,557 samples, 0.01%)</title><rect x="719.5" y="181" width="0.1" height="15.0" fill="rgb(237,176,35)" rx="2" ry="2" />
-<text  x="722.46" y="191.5" ></text>
-</g>
-<g >
-<title>xmatch::detail::Engine::run_matching (3,203,628 samples, 0.02%)</title><rect x="761.3" y="165" width="0.2" height="15.0" fill="rgb(243,176,42)" rx="2" ry="2" />
-<text  x="764.27" y="175.5" ></text>
-</g>
-<g >
-<title>[unknown] (3,198,811 samples, 0.02%)</title><rect x="722.1" y="69" width="0.2" height="15.0" fill="rgb(242,180,40)" rx="2" ry="2" />
-<text  x="725.13" y="79.5" ></text>
-</g>
-<g >
-<title>_M_erase_at_end (10,778,858 samples, 0.06%)</title><rect x="329.0" y="229" width="0.7" height="15.0" fill="rgb(251,154,51)" rx="2" ry="2" />
-<text  x="332.04" y="239.5" ></text>
+<title>do_replace (1,796,947,822 samples, 9.27%)</title><rect x="605.8" y="66" width="109.4" height="15.0" fill="rgb(252,189,52)" rx="2" ry="2" />
+<text  x="608.82" y="76.5" >do_replace</text>
 </g>
 </g>
 </svg>

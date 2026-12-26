@@ -39,7 +39,7 @@ tools/strace_loop.sh -- <bench args>   # syscalls inside the timed loop (expect 
 tools/perf/perf_stat.sh -r 3 -- <bench args>   # pinned perf stat, CSV; perf_event_paranoid <= 1
 tools/perf/perf_record.sh -g lbr -- <bench args>   # pinned perf record + per-symbol report.txt; <= 2
 tools/perf/perf_mem.sh -b <build-with-g>/engine_bench -- <bench args>   # slow loads by source line/file/memory level (PEBS); <= 1
-tools/perf/perf_record.sh -G -I -b <build-with-g>/engine_bench -- <bench args>   # + flame.svg; FLAMEGRAPH_DIR=FlameGraph clone; -e EVENT samples e.g. cpu_core/LLC-load-misses/pp
+tools/perf/perf_record.sh -G -b <build-with-g>/engine_bench -- <bench args>   # + flame.svg (inlined frames from -g); FLAMEGRAPH_DIR=FlameGraph clone; -e EVENT samples e.g. cpu_core/LLC-load-misses/pp
 ```
 
 Library only build (no network requirement, no GoogleTest):
