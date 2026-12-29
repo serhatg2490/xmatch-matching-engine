@@ -90,6 +90,17 @@ passive/cancel/replace/aggressive:
 - `deep-book`: 83 of 120 instruments use the full 200 ticks; the band limits
   the rest to 104–199.
 
+Aggressive orders by type (2M-op runs, seed 42); each type is 25% of them.
+"Traded" is the share of that type's orders with at least one trade; "filled
+quantity" is the type's share of all quantity filled by aggressive orders:
+
+| type | traded, `default` | traded, `aggressive-heavy` | filled quantity, `aggressive-heavy` |
+|---|---|---|---|
+| Limit IOC | 99.2% | 83.9% | 41.7% |
+| Market IOC | 100% | 84.5% | 41.9% |
+| Limit FOK | 99.2% | 12.6% | 8.1% |
+| Market FOK | 100% | 12.9% | 8.3% |
+
 ## Hardware counters
 
 `tools/perf/perf_stat.sh -r 1`, 20 runs (seed 42), median. Counted over the
