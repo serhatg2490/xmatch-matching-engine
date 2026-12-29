@@ -82,11 +82,13 @@ passive/cancel/replace/aggressive:
 | `deep-book` | 241 | 444 | 608 | 861 | 2,265,913 | 101K → 2.06M |
 | `hot-instrument` | 235 | 430 | 573 | 795 | 2,234,728 | 100K → 2.09M |
 
-- Open-order count differs between profiles, so `cancel-heavy` and
-  `aggressive-heavy` do not isolate the effect of the mix. Cancel p50 (run 1):
-  413 ns `default`, 255 ns `cancel-heavy`, 59 ns `aggressive-heavy`.
+- `cancel-heavy` and `aggressive-heavy` hold far fewer open orders than
+  `default`, and their cancels are faster: p50 255 and 59 ns, against 413 ns
+  (run 1). Their speed comes from the mix and the smaller book together.
 - `aggressive-heavy` keeps the book thin: in a 2M-op run 52% of aggressive
   orders traded nothing; the rest mostly swept 1–8 price levels (`default`: 1–2).
+- `deep-book`: 83 of 120 instruments use the full 200 ticks; the band limits
+  the rest to 104–199.
 
 ## Hardware counters
 
