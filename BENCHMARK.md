@@ -103,7 +103,7 @@ quantity" is the type's share of all quantity filled by aggressive orders:
 
 ## Hardware counters
 
-`tools/perf/perf_stat.sh -r 1`, 20 runs (seed 42), median. Counted over the
+`tools/perf/perf_stat.sh -r 1`, 20 runs (`default` profile, seed 42), median. Counted over the
 timed loop only, generator and tracking included:
 
 | per timed op | median | range (20 runs) |
@@ -120,7 +120,7 @@ timed loop.
 
 ## Memory loads
 
-`tools/perf/perf_mem.sh` (seed 42, `-g` build): loads slower than 30 cycles
+`tools/perf/perf_mem.sh` (`default` profile, seed 42, `-g` build): loads slower than 30 cycles
 in the timed loop, PEBS-sampled, latency-weighted:
 
 | loaded from | share | source |
@@ -137,7 +137,7 @@ latency of these loads ~680 cycles (~150 ns). `instrument_id` is booked on
 
 ## Flame graph
 
-[`bench/flame.svg`](bench/flame.svg): timed loop, seed 42, inlined frames
+[`bench/flame.svg`](bench/flame.svg): timed loop, `default` profile, seed 42, inlined frames
 split, frame names shortened (`perf_record.sh -G`, `-g` build). Share of
 cycles:
 
