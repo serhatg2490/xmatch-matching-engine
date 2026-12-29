@@ -61,6 +61,33 @@ every sample, not subtracted.
 - Event mix (seed 42, warm-up included): 6.81M accepted, 16.5K rejected (all
   `kInvalidPriceTick`), 2.08M trades, 2.63M canceled, 1.05M replaced.
 
+## Order-flow profiles
+
+`--profile=NAME`, seed 42, median of 3 runs. Mix is
+passive/cancel/replace/aggressive:
+
+| profile | mix (%) | other difference |
+|---|---|---|
+| `default` | 55/25/10/10 | the mix above |
+| `cancel-heavy` | 35/32/32/1 | |
+| `aggressive-heavy` | 60/10/5/25 | aggressive quantity 500–5,000 (default 1–500) |
+| `deep-book` | 55/25/10/10 | passive prices up to 200 ticks from the reference, within the band (default 20) |
+| `hot-instrument` | 55/25/10/10 | instrument popularity Zipf, s = 1 |
+
+| profile | p50 (ns) | p90 (ns) | p99 (ns) | p99.9 (ns) | throughput (ops/s) | open orders, start → end |
+|---|---|---|---|---|---|---|
+| `default` | 239 | 436 | 584 | 811 | 2,303,229 | 101K → 2.09M |
+| `cancel-heavy` | 242 | 421 | 539 | 694 | 2,760,931 | 9.7K → 204K |
+| `aggressive-heavy` | 218 | 280 | 503 | 873 | 3,768,689 | 937 → 880 |
+| `deep-book` | 241 | 444 | 608 | 861 | 2,265,913 | 101K → 2.06M |
+| `hot-instrument` | 235 | 430 | 573 | 795 | 2,234,728 | 100K → 2.09M |
+
+- Open-order count differs between profiles, so `cancel-heavy` and
+  `aggressive-heavy` do not isolate the effect of the mix. Cancel p50 (run 1):
+  413 ns `default`, 255 ns `cancel-heavy`, 59 ns `aggressive-heavy`.
+- `aggressive-heavy` keeps the book thin: in a 2M-op run 52% of aggressive
+  orders traded nothing; the rest mostly swept 1–8 price levels (`default`: 1–2).
+
 ## Hardware counters
 
 `tools/perf/perf_stat.sh -r 1`, 20 runs (seed 42), median. Counted over the

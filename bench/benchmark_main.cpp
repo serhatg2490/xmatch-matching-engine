@@ -1,6 +1,6 @@
-// Dependency-free benchmark: seeded mix over 100+ instruments (~55% new
-// limit, 25% cancel, 10% replace, 10% IOC/FOK/market), warm-up discarded,
-// every call timed; open orders tracked from events. Results: BENCHMARK.md.
+// Dependency-free benchmark: seeded mix over 100+ instruments (--profile picks
+// the mix, see kProfiles), warm-up discarded, every call timed; open orders
+// tracked from events. Results: BENCHMARK.md.
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -40,8 +40,8 @@ struct BufferListener final : IEventListener {
     std::uint64_t accepted = 0, rejected = 0, trades = 0, canceled = 0, replaced = 0;
     std::array<std::uint64_t, kRejectReasons> rejects{};
 
-    // Quantity <= 500 per order: at most 500 trades + 2 events per call.
-    BufferListener() { buf.reserve(1024); }
+    // At most max_qty trades + 2 events per call.
+    explicit BufferListener(Quantity max_qty) { buf.reserve(std::size_t{max_qty} + 2); }
 
     void on_accepted(OrderId id) noexcept override {
         ++accepted;
@@ -208,7 +208,29 @@ double percentile(const std::vector<std::uint64_t>& sorted_ns, double p) {
     return static_cast<double>(sorted_ns[lo]) * (1.0 - frac) + static_cast<double>(sorted_ns[hi]) * frac;
 }
 
+constexpr int kPassiveQtyMax = 500;
+
+struct Profile {
+    const char* name;
+    int passive, cancel, replace, aggressive; // percent of ops
+    int aggr_qty_min, aggr_qty_max;
+    int passive_ticks; // max distance from the reference
+    bool zipf;         // instrument popularity ~ 1/rank
+};
+
+constexpr std::array<Profile, 5> kProfiles{{
+    {"default", 55, 25, 10, 10, 1, 500, 20, false},
+    {"cancel-heavy", 35, 32, 32, 1, 1, 500, 20, false},
+    {"aggressive-heavy", 60, 10, 5, 25, 500, 5000, 20, false},
+    {"deep-book", 55, 25, 10, 10, 1, 500, 200, false},
+    {"hot-instrument", 55, 25, 10, 10, 1, 500, 20, true},
+}};
+static_assert(std::all_of(kProfiles.begin(), kProfiles.end(), [](const Profile& p) {
+    return p.passive + p.cancel + p.replace + p.aggressive == 100;
+}));
+
 struct Args {
+    const Profile* profile = &kProfiles[0];
     std::uint64_t num_ops = 10'000'000;
     std::size_t num_instruments = 120;
     std::uint64_t warmup_ops = 500'000;
@@ -217,10 +239,28 @@ struct Args {
 
 Args parse_args(int argc, char** argv) {
     Args a;
-    if (argc > 1) a.num_ops = std::strtoull(argv[1], nullptr, 10);
-    if (argc > 2) a.num_instruments = static_cast<std::size_t>(std::strtoull(argv[2], nullptr, 10));
-    if (argc > 3) a.warmup_ops = std::strtoull(argv[3], nullptr, 10);
-    if (argc > 4) a.seed = std::strtoull(argv[4], nullptr, 10);
+    std::vector<const char*> pos;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg.rfind("--", 0) != 0) {
+            pos.push_back(argv[i]);
+            continue;
+        }
+        const auto it = std::find_if(kProfiles.begin(), kProfiles.end(), [&](const Profile& p) {
+            return arg == std::string("--profile=") + p.name;
+        });
+        if (it == kProfiles.end()) {
+            std::fprintf(stderr, "unknown option: %s\nprofiles (--profile=NAME):", arg.c_str());
+            for (const Profile& p : kProfiles) std::fprintf(stderr, " %s", p.name);
+            std::fprintf(stderr, "\n");
+            std::exit(1);
+        }
+        a.profile = &*it;
+    }
+    if (pos.size() > 0) a.num_ops = std::strtoull(pos[0], nullptr, 10);
+    if (pos.size() > 1) a.num_instruments = static_cast<std::size_t>(std::strtoull(pos[1], nullptr, 10));
+    if (pos.size() > 2) a.warmup_ops = std::strtoull(pos[2], nullptr, 10);
+    if (pos.size() > 3) a.seed = std::strtoull(pos[3], nullptr, 10);
     return a;
 }
 
@@ -228,9 +268,10 @@ Args parse_args(int argc, char** argv) {
 
 int main(int argc, char** argv) {
     Args args = parse_args(argc, argv);
+    const Profile& prof = *args.profile;
 
     std::printf("xmatch matching engine benchmark\n");
-    std::printf("  ops=%llu warmup=%llu instruments=%zu seed=%llu\n",
+    std::printf("  profile=%s ops=%llu warmup=%llu instruments=%zu seed=%llu\n", prof.name,
                  static_cast<unsigned long long>(args.num_ops),
                  static_cast<unsigned long long>(args.warmup_ops),
                  args.num_instruments,
@@ -241,7 +282,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    BufferListener listener;
+    BufferListener listener(static_cast<Quantity>(std::max(kPassiveQtyMax, prof.aggr_qty_max)));
     IMatchingEngine* engine = xmatch_create(&listener);
     if (!engine) {
         std::fprintf(stderr, "xmatch_create failed\n");
@@ -275,8 +316,13 @@ int main(int argc, char** argv) {
     }
 
     std::vector<Price> inst_tick(args.num_instruments);
+    std::vector<int> inst_depth(args.num_instruments); // passive_ticks, cut to the band
     for (std::size_t i = 0; i < args.num_instruments; ++i) {
-        inst_tick[i] = xmatch::detail::tick_size(configs[i].reference_price);
+        const Price ref = configs[i].reference_price;
+        const auto band = xmatch::detail::band_limits(ref, configs[i].band_bps);
+        inst_tick[i] = xmatch::detail::tick_size(ref);
+        const Price room = std::min(ref - band.lo, band.hi - ref) / inst_tick[i];
+        inst_depth[i] = static_cast<int>(std::clamp<Price>(room, 1, prof.passive_ticks));
     }
 
     // --- workload generator state ------------------------------------------
@@ -284,9 +330,12 @@ int main(int argc, char** argv) {
     std::uniform_int_distribution<int> op_pct(0, 99);
     std::uniform_int_distribution<std::size_t> inst_pick(0, args.num_instruments - 1);
     std::uniform_int_distribution<int> side_pick(0, 1);
-    std::uniform_int_distribution<int> passive_offset_pick(1, 20);
+    std::vector<double> zipf_weights(args.num_instruments);
+    for (std::size_t i = 0; i < zipf_weights.size(); ++i) zipf_weights[i] = 1.0 / static_cast<double>(i + 1);
+    std::discrete_distribution<std::size_t> zipf_pick(zipf_weights.begin(), zipf_weights.end());
     std::uniform_int_distribution<int> aggressive_offset_pick(20, 60);
-    std::uniform_int_distribution<int> qty_pick(1, 500);
+    std::uniform_int_distribution<int> qty_pick(1, kPassiveQtyMax);
+    std::uniform_int_distribution<int> aggr_qty_pick(prof.aggr_qty_min, prof.aggr_qty_max);
     std::uniform_int_distribution<int> submarket_pick(0, 3);
 
     // resize()+clear() pre-faults the pages so first-touch faults stay out
@@ -297,7 +346,8 @@ int main(int argc, char** argv) {
     // Passive quotes: bids below, asks above the reference, so they rest.
     auto gen_passive_price = [&](std::size_t inst_idx, Side side) -> Price {
         Price ref = configs[inst_idx].reference_price;
-        Price delta = static_cast<Price>(passive_offset_pick(rng)) * inst_tick[inst_idx];
+        std::uniform_int_distribution<int> offset_pick(1, inst_depth[inst_idx]);
+        Price delta = static_cast<Price>(offset_pick(rng)) * inst_tick[inst_idx];
         Price p = (side == Side::kBuy) ? (ref - delta) : (ref + delta);
         if (p <= 0) p = inst_tick[inst_idx];
         return p;
@@ -335,11 +385,11 @@ int main(int argc, char** argv) {
     };
     auto run_one = [&](bool timed) {
         int r = op_pct(rng);
-        if (r >= 55 && book.empty()) r = 0; // no cancel/replace targets yet; fall back to a new order
-        std::size_t inst_idx = inst_pick(rng);
+        if (r >= prof.passive && book.empty()) r = 0; // no cancel/replace targets yet; fall back to a new order
+        std::size_t inst_idx = prof.zipf ? zipf_pick(rng) : inst_pick(rng);
         InstrumentId inst = static_cast<InstrumentId>(inst_idx + 1);
 
-        if (r < 55) { // new limit day order
+        if (r < prof.passive) { // new limit day order
             NewOrder o{};
             o.order_id = next_id++;
             o.instrument_id = inst;
@@ -352,12 +402,12 @@ int main(int argc, char** argv) {
             const OpenOrder candidate{o.order_id, o.quantity, static_cast<std::uint16_t>(inst_idx), o.side};
             call(timed, OpKind::kPassive, &candidate, [&] { return engine->submit(o); });
 
-        } else if (r < 80) { // cancel
+        } else if (r < prof.passive + prof.cancel) { // cancel
             std::uniform_int_distribution<std::size_t> pick(0, book.size() - 1);
             CancelOrder c{book.at(pick(rng)).id};
             call(timed, OpKind::kCancel, nullptr, [&] { return engine->cancel(c); });
 
-        } else if (r < 90) { // replace
+        } else if (r < 100 - prof.aggressive) { // replace
             std::uniform_int_distribution<std::size_t> pick(0, book.size() - 1);
             const OpenOrder target = book.at(pick(rng));
             ReplaceOrder req{};
@@ -373,7 +423,7 @@ int main(int argc, char** argv) {
             o.order_id = next_id++;
             o.instrument_id = inst;
             o.side = side_pick(rng) ? Side::kSell : Side::kBuy;
-            o.quantity = static_cast<Quantity>(qty_pick(rng));
+            o.quantity = static_cast<Quantity>(aggr_qty_pick(rng));
             switch (kind) {
                 case 0: // aggressive limit IOC, biased to cross
                     o.type = OrderType::kLimit;
@@ -407,6 +457,7 @@ int main(int argc, char** argv) {
 
     PerfControl perf;
     std::size_t rss_before = current_rss_bytes();
+    const std::size_t open_before = book.size();
     perf.enable();
     auto wall_start = std::chrono::steady_clock::now();
     for (std::uint64_t i = 0; i < args.num_ops; ++i) run_one(true);
@@ -443,6 +494,7 @@ int main(int argc, char** argv) {
     }
     std::printf("\nRSS before timed loop: %.1f MB\n", rss_before / (1024.0 * 1024.0));
     std::printf("RSS after timed loop:  %.1f MB\n", rss_after / (1024.0 * 1024.0));
+    std::printf("open orders: %zu before, %zu after timed loop\n", open_before, book.size());
     std::printf("events: accepted=%llu rejected=%llu trades=%llu canceled=%llu replaced=%llu\n",
                  static_cast<unsigned long long>(listener.accepted),
                  static_cast<unsigned long long>(listener.rejected),

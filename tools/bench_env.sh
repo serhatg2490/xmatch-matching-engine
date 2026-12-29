@@ -17,6 +17,7 @@ run    Run check, then BENCH pinned to CORE, RUNS times. Saves each run's
        output (run-N.txt), its RESULT values (runs.csv), median/min/max/spread
        across runs (summary.csv) and environment metadata (meta.json) in
        OUTDIR. Refuses to start if check warns, unless -f.
+       BENCH_ARGS go to BENCH unchanged, e.g. -- 10000000 120 500000 42 --profile=deep-book
 
 Defaults: CORE=4  RUNS=3  BENCH=build/engine_bench  OUTDIR=bench-results/<utc>-<sha>
 EOF
