@@ -101,6 +101,17 @@ quantity" is the type's share of all quantity filled by aggressive orders:
 | Limit FOK | 99.2% | 12.6% | 8.1% |
 | Market FOK | 100% | 12.9% | 8.3% |
 
+## Drift within a run
+
+The bench also reports 10 equal windows of the timed loop (1M ops each).
+`default` profile, seed 42, median of 3 runs:
+
+| window | p50 (ns) | p90 (ns) | p99 (ns) | p99.9 (ns) | throughput (ops/s) | open orders at end |
+|---|---|---|---|---|---|---|
+| 1 | 224 | 414 | 485 | 680 | 2,695,391 | 300K |
+| 5 | 237 | 436 | 583 | 826 | 2,248,668 | 1.10M |
+| 10 | 255 | 451 | 650 | 886 | 2,135,099 | 2.09M |
+
 ## Hardware counters
 
 `tools/perf/perf_stat.sh -r 1`, 20 runs (`default` profile, seed 42), median. Counted over the

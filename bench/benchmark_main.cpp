@@ -209,6 +209,14 @@ double percentile(const std::vector<std::uint64_t>& sorted_ns, double p) {
 }
 
 constexpr int kPassiveQtyMax = 500;
+constexpr std::size_t kWindows = 10; // equal slices of the timed loop
+
+// State at the end of a window.
+struct WindowEnd {
+    std::uint64_t op;
+    std::chrono::steady_clock::time_point time;
+    std::size_t open_orders;
+};
 
 struct Profile {
     const char* name;
@@ -458,10 +466,16 @@ int main(int argc, char** argv) {
     PerfControl perf;
     std::size_t rss_before = current_rss_bytes();
     const std::size_t open_before = book.size();
+    std::array<WindowEnd, kWindows> windows{};
     perf.enable();
     auto wall_start = std::chrono::steady_clock::now();
-    for (std::uint64_t i = 0; i < args.num_ops; ++i) run_one(true);
-    auto wall_end = std::chrono::steady_clock::now();
+    std::uint64_t op = 0;
+    for (std::size_t w = 0; w < kWindows; ++w) {
+        const std::uint64_t end = args.num_ops * (w + 1) / kWindows;
+        for (; op < end; ++op) run_one(true);
+        windows[w] = {end, std::chrono::steady_clock::now(), book.size()};
+    }
+    auto wall_end = windows.back().time;
     perf.disable();
     std::size_t rss_after = current_rss_bytes();
 
@@ -491,6 +505,23 @@ int main(int argc, char** argv) {
         std::printf("%-10s %10zu %8.0f %8.0f %8.0f %8.0f %10llu\n", kOpKindNames[k], sub.size(),
                     percentile(sub, 0.50), percentile(sub, 0.90), percentile(sub, 0.99), percentile(sub, 0.999),
                     static_cast<unsigned long long>(sub.empty() ? 0 : sub.back()));
+    }
+
+    // Drift within the run.
+    std::printf("\n%-10s %10s %8s %8s %8s %8s %10s %10s %12s\n", "window", "count", "p50", "p90", "p99", "p99.9",
+                "max", "ops/sec", "open orders");
+    WindowEnd prev{0, wall_start, open_before};
+    for (std::size_t w = 0; w < kWindows; ++w) {
+        const WindowEnd& cur = windows[w];
+        std::vector<std::uint64_t> sub(latencies_ns.begin() + static_cast<std::ptrdiff_t>(prev.op),
+                                       latencies_ns.begin() + static_cast<std::ptrdiff_t>(cur.op));
+        std::sort(sub.begin(), sub.end());
+        const double secs = std::chrono::duration<double>(cur.time - prev.time).count();
+        std::printf("%-10zu %10zu %8.0f %8.0f %8.0f %8.0f %10llu %10.0f %12zu\n", w + 1, sub.size(),
+                    percentile(sub, 0.50), percentile(sub, 0.90), percentile(sub, 0.99), percentile(sub, 0.999),
+                    static_cast<unsigned long long>(sub.empty() ? 0 : sub.back()),
+                    static_cast<double>(sub.size()) / secs, cur.open_orders);
+        prev = cur;
     }
     std::printf("\nRSS before timed loop: %.1f MB\n", rss_before / (1024.0 * 1024.0));
     std::printf("RSS after timed loop:  %.1f MB\n", rss_after / (1024.0 * 1024.0));
