@@ -239,6 +239,7 @@ static_assert(std::all_of(kProfiles.begin(), kProfiles.end(), [](const Profile& 
 
 struct Args {
     const Profile* profile = &kProfiles[0];
+    std::uint64_t rate = 0; // ops/s, open loop; 0: back to back
     std::uint64_t num_ops = 10'000'000;
     std::size_t num_instruments = 120;
     std::uint64_t warmup_ops = 500'000;
@@ -254,11 +255,19 @@ Args parse_args(int argc, char** argv) {
             pos.push_back(argv[i]);
             continue;
         }
+        if (arg.rfind("--rate=", 0) == 0) {
+            a.rate = std::strtoull(arg.c_str() + 7, nullptr, 10);
+            if (a.rate == 0 || a.rate > 1'000'000'000) {
+                std::fprintf(stderr, "--rate must be in [1, 1000000000] ops/s\n");
+                std::exit(1);
+            }
+            continue;
+        }
         const auto it = std::find_if(kProfiles.begin(), kProfiles.end(), [&](const Profile& p) {
             return arg == std::string("--profile=") + p.name;
         });
         if (it == kProfiles.end()) {
-            std::fprintf(stderr, "unknown option: %s\nprofiles (--profile=NAME):", arg.c_str());
+            std::fprintf(stderr, "unknown option: %s\noptions: --rate=OPS_PER_SEC --profile=NAME, one of:", arg.c_str());
             for (const Profile& p : kProfiles) std::fprintf(stderr, " %s", p.name);
             std::fprintf(stderr, "\n");
             std::exit(1);
@@ -378,9 +387,21 @@ int main(int argc, char** argv) {
 
     // Non-kOk calls; checked after the run.
     std::uint64_t failed_calls = 0;
+    // Open loop: op i is due at pace_start + i / rate; latency counts from there.
+    std::chrono::steady_clock::time_point pace_start;
+    std::uint64_t late_starts = 0;
+    auto wait_until_due = [&] {
+        const auto due = pace_start + std::chrono::nanoseconds(latencies_ns.size() * 1'000'000'000 / args.rate);
+        if (std::chrono::steady_clock::now() > due) {
+            ++late_starts;
+        } else {
+            while (std::chrono::steady_clock::now() < due) {}
+        }
+        return due;
+    };
     // Only the engine call is timed; events are applied to `book` after.
     auto call = [&](bool timed, OpKind kind, const OpenOrder* candidate, auto&& engine_call) {
-        auto t0 = std::chrono::steady_clock::now();
+        auto t0 = (timed && args.rate != 0) ? wait_until_due() : std::chrono::steady_clock::now();
         ApiCallStatus status = engine_call();
         auto t1 = std::chrono::steady_clock::now();
         if (timed) {
@@ -469,6 +490,7 @@ int main(int argc, char** argv) {
     std::array<WindowEnd, kWindows> windows{};
     perf.enable();
     auto wall_start = std::chrono::steady_clock::now();
+    pace_start = wall_start;
     std::uint64_t op = 0;
     for (std::size_t w = 0; w < kWindows; ++w) {
         const std::uint64_t end = args.num_ops * (w + 1) / kWindows;
@@ -488,6 +510,12 @@ int main(int argc, char** argv) {
 
     std::printf("\n--- results (%zu timed ops, wall=%.3fs) ---\n", sorted.size(), wall_seconds);
     std::printf("throughput: %.0f ops/sec\n", throughput);
+    const double late_pct =
+        sorted.empty() ? 0.0 : 100.0 * static_cast<double>(late_starts) / static_cast<double>(sorted.size());
+    if (args.rate != 0) {
+        std::printf("open loop: %llu ops/sec target, %.2f%% started late; latency from due time\n",
+                    static_cast<unsigned long long>(args.rate), late_pct);
+    }
     std::printf("p50:   %8.0f ns\n", percentile(sorted, 0.50));
     std::printf("p90:   %8.0f ns\n", percentile(sorted, 0.90));
     std::printf("p99:   %8.0f ns\n", percentile(sorted, 0.99));
@@ -541,10 +569,10 @@ int main(int argc, char** argv) {
     std::printf("%s\n", listener.rejected == 0 ? " none" : "");
     // Machine-readable summary (key=value); tools/bench_env.sh aggregates it.
     std::printf("RESULT ops=%zu ops_per_sec=%.0f p50_ns=%.0f p90_ns=%.0f p99_ns=%.0f p999_ns=%.0f max_ns=%llu"
-                " rss_mb=%.1f timer_ns=%.0f\n",
+                " rss_mb=%.1f timer_ns=%.0f rate=%llu late_pct=%.2f\n",
                 sorted.size(), throughput, percentile(sorted, 0.50), percentile(sorted, 0.90),
                 percentile(sorted, 0.99), percentile(sorted, 0.999), static_cast<unsigned long long>(max_ns),
-                rss_after / (1024.0 * 1024.0), timer_ns);
+                rss_after / (1024.0 * 1024.0), timer_ns, static_cast<unsigned long long>(args.rate), late_pct);
 
     xmatch_destroy(engine);
     // Exact tracking: cancel/replace only target open orders.

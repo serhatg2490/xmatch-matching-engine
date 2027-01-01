@@ -166,9 +166,10 @@ compiles the public header alone as C++20.
 ## Benchmark
 
 ```sh
-taskset -c 4 ./build/engine_bench [num_ops] [num_instruments] [warmup_ops] [seed] [--profile=NAME]
+taskset -c 4 ./build/engine_bench [num_ops] [num_instruments] [warmup_ops] [seed] [--profile=NAME] [--rate=OPS_PER_SEC]
 # defaults:                        10000000  120               500000       42     default
 # profiles: default cancel-heavy aggressive-heavy deep-book hot-instrument
+# --rate: fixed op rate, latency from each op's due time; without it ops run back to back
 ```
 
 Runs a seeded mix of new orders, cancels, replaces and aggressive IOC/FOK/

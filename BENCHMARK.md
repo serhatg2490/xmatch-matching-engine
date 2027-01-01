@@ -112,6 +112,26 @@ The bench also reports 10 equal windows of the timed loop (1M ops each).
 | 5 | 237 | 436 | 583 | 826 | 2,248,668 | 1.10M |
 | 10 | 255 | 451 | 650 | 886 | 2,135,099 | 2.09M |
 
+## Latency under a fixed rate
+
+`--rate=N`: ops are due at fixed intervals and latency counts from the due
+time, so waiting behind a slow op is included. `default` profile, seed 42,
+median of 3 runs:
+
+| offered (ops/s) | achieved (ops/s) | p50 | p90 | p99 | p99.9 | started late |
+|---|---|---|---|---|---|---|
+| back to back (no `--rate`) | 2,274,082 | 241 ns | 437 ns | 597 ns | 832 ns | – |
+| 500,000 | 500,000 | 274 ns | 483 ns | 764 ns | 3.2 µs | 0.3% |
+| 1,000,000 | 1,000,000 | 265 ns | 469 ns | 747 ns | 3.8 µs | 1.3% |
+| 1,500,000 | 1,500,000 | 275 ns | 528 ns | 1.5 µs | 6.0 µs | 19% |
+| 2,000,000 | 2,000,000 | 472 ns | 1.6 µs | 6.9 µs | 559 µs | 64% |
+| 2,200,000 | 2,163,623 | 227 µs | 53 ms | 73 ms | 76 ms | 91% |
+| 2,500,000 | 2,250,014 | 128 ms | 372 ms | 437 ms | 444 ms | 98% |
+
+The generator and the open-order tracking run between calls and use part of
+each interval, so the limit (between 2.0M and 2.2M ops/s) is that of the whole
+loop, not of the engine alone. p99.9 at 2.0M ranged from 18 µs to 1.4 ms.
+
 ## Hardware counters
 
 `tools/perf/perf_stat.sh -r 1`, 20 runs (`default` profile, seed 42), median. Counted over the

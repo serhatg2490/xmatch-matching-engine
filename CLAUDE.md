@@ -31,7 +31,7 @@ cmake --build build -j
 ./build/engine_api_tests --gtest_filter='SessionScenario.*'    # one test
 ctest --test-dir build    # all test binaries via gtest_discover_tests
 
-./build/engine_bench [num_ops] [num_instruments] [warmup_ops] [seed] [--profile=NAME]   # defaults 10000000 120 500000 42 default; profiles: kProfiles in bench/benchmark_main.cpp
+./build/engine_bench [num_ops] [num_instruments] [warmup_ops] [seed] [--profile=NAME] [--rate=OPS_PER_SEC]   # defaults 10000000 120 500000 42 default, back to back; profiles: kProfiles in bench/benchmark_main.cpp; --rate: open loop, latency from due time
 taskset -c <idle-core> ./build/engine_bench   # pin for meaningful latency numbers
 tools/bench_env.sh check                     # warns: battery, E-core, busy core/SMT sibling; reports governor/turbo
 tools/bench_env.sh run -n 5 -- 10000000 120 500000 42   # pinned repeats -> bench-results/<utc>-<sha>/
